@@ -31,7 +31,7 @@ header.top{border-bottom:1px solid var(--rule);padding-block:14px 12px;backgroun
 .cal button.sel{outline:2px solid var(--ink);outline-offset:1px}
 .cal button.fut{opacity:.45}
 .fc{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-h1{font:700 clamp(28px,6vw,40px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:6px 0 0}
+h1{font:700 clamp(26px,6vw,40px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:6px 0 0}
 h2{font:600 22px/1.15 "Source Serif 4",Georgia,serif;letter-spacing:-.01em;margin:0 0 10px}
 h3{font-size:15px;margin:0 0 8px}
 .mut{color:var(--mut)}
@@ -46,8 +46,8 @@ section.view{padding-block:18px 28px}
 .mnav b{font-size:16px;min-width:9em;text-align:center}
 .ibtn{width:40px;height:40px;border:1px solid var(--rule);background:var(--card);cursor:pointer;font-size:18px;border-radius:12px}
 .big{font:700 clamp(38px,10vw,60px)/1 "Source Serif 4",Georgia,serif;letter-spacing:-.02em}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));border-top:1px solid var(--ink);margin-top:14px}
-.kpi{padding:10px 10px 10px 0;border-bottom:1px solid var(--rule)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px;margin-top:14px}
+.kpi{padding:12px 14px;background:var(--panel);border-radius:14px}
 .kpi .v{font-size:19px;font-weight:600}
 .fig{position:relative;height:250px;margin-top:10px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -112,7 +112,7 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0}
 
 <div id="scr">
 <header class="top"><div class="wrap">
-  <div class="brand"><span class="tab-red">Санхүү</span><span class="mut sm" id="syncState">Ачаалж байна…</span></div>
+  <div class="brand"><span class="tab-red">Санхүү</span><span class="chip">v6</span><span class="mut sm" id="syncState">Ачаалж байна…</span></div>
   <h1 id="vtitle">Миний санхүүгийн дэвтэр</h1>
   <div id="demoBar"></div>
 </div></header>
@@ -202,7 +202,7 @@ const RULES=[
  ['socialpay|шилжүүлэг|transfer|илгээв|ilgeev','Хувь хүнд шилжүүлэг']].map(([k,c])=>[new RegExp(k,'i'),c]);
 
 const DEF={budgets:{},goal:20,infl:7,grow:5,buffer:3,wishes:[],rules:[],maps:{},start:{},loans:[],recur:[],goals:[],assets:[],nw:{},ch:[]};
-const S={tx:[],set:structuredClone(DEF),mode:'loading',view:'home',month:null,repG:'month',txF:{q:'',p:'month',ac:'',c:''},more:300};
+const S={tx:[],set:structuredClone(DEF),mode:'loading',view:'home',month:null,repG:'day',homeMode:'day',txF:{q:'',p:'month',ac:'',c:''},more:300};
 let col=null,demoTx=null;
 
 function categorize(t){
@@ -236,7 +236,7 @@ function fromDocs(docs){
 }
 const sortTx=a=>a.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:(x.i||0)-(y.i||0));
 async function initStore(){
-  loadLocal();sortTx(S.tx);render();
+  loadLocal();sortTx(S.tx);if(!S.set.dd1&&S.tx.length){dedupeAll();S.set.dd1=1;saveLocal()}render();
   try{
     const c=window.claude;if(!c?.use)throw 0;
     const [db,user]=await Promise.all([c.use('db'),c.use('user')]);
@@ -247,7 +247,7 @@ async function initStore(){
     col.onSnapshot(snap=>{
       clearTimeout(timer);
       if(first&&snap.empty&&(S.tx.length||S.set.wishes.length)){first=false;S.mode='cloud';persist([...new Set(S.tx.map(t=>t.d.slice(0,7)))],true);render();return}
-      first=false;fromDocs(snap.docs);S.mode='cloud';saveLocal();render();
+      first=false;fromDocs(snap.docs);S.mode='cloud';if(!S.set.dd1&&S.tx.length){S.set.dd1=1;dedupeAll();persist([],true)}saveLocal();render();
     },()=>{clearTimeout(timer);col=null;S.mode='local';render()});
   }catch(e){S.mode='local';render()}
 }
@@ -353,7 +353,19 @@ function forecastDay(d){
   const dd=+d.slice(8),last=dim(d.slice(0,7)),due=rc.filter(r=>Math.min(r.day,last)===dd);
   return{base,due,total:base+due.reduce((a,r)=>a+r.a,0)};
 }
-const fcCard=d=>{const f=forecastDay(d);return`<div class="panel"><div class="fc"><div><div class="mut sm">${d===addDays(TODAY,1)?'Маргааш':d.slice(5).replace('-','.')}, ${WD[D(d).getUTCDay()]} гараг: зарцуулах төлөвтэй</div><div class="big num neg" style="font-size:clamp(28px,7vw,38px)">~${fmt(f.total)}</div></div><div class="sm" style="max-width:22em">Сүүлийн 8 долоо хоногийн ${WD[D(d).getUTCDay()].toLowerCase()} гарагуудын дундаж ${fmt(f.base)}${f.due.length?` + тогтмол төлбөр: ${f.due.map(r=>esc(r.n)+' '+fmt(r.a)).join(', ')}`:''}.</div></div></div>`};
+function allowTomorrow(){
+  const ref=lastDate()>TODAY?lastDate():TODAY,t=addDays(ref,1),pace=livingPace(),f=forecastDay(t);
+  let allow,left=null,days;
+  if(t.slice(0,7)===ref.slice(0,7)){const m=ref.slice(0,7);const spent=inMonth(m).filter(x=>real(x)&&x.a<0&&x.c!=='Зээл төлөлт'&&x.d<=ref).reduce((a,x)=>a-x.a,0);left=pace-spent;days=dim(m)-+t.slice(8)+1;allow=left/days}
+  else{days=dim(t.slice(0,7));allow=pace/days}
+  return{t,allow,left,days,f,pace};
+}
+const fcCard0=d=>{const f=forecastDay(d);return`<div class="panel"><div class="fc"><div><div class="mut sm">${d===addDays(TODAY,1)?'Маргааш':d.slice(5).replace('-','.')}, ${WD[D(d).getUTCDay()]} гараг: зарцуулах төлөвтэй</div><div class="big num neg" style="font-size:clamp(28px,7vw,38px)">~${fmt(f.total)}</div></div><div class="sm" style="max-width:22em">Сүүлийн 8 долоо хоногийн ${WD[D(d).getUTCDay()].toLowerCase()} гарагуудын дундаж ${fmt(f.base)}${f.due.length?` + тогтмол төлбөр: ${f.due.map(r=>esc(r.n)+' '+fmt(r.a)).join(', ')}`:''}.</div></div></div>`};
+const fcCard=d=>{const A=allowTomorrow();if(d!==A.t)return fcCard0(d);const f=A.f;
+  return`<div class="panel" style="background:linear-gradient(135deg,var(--slbg),var(--panel))"><div class="mut sm">Маргааш, ${d.slice(5).replace('-','.')} ${WD[D(d).getUTCDay()]}</div>
+  <div class="fc" style="align-items:flex-end;margin-top:4px"><div><div class="sm">Зарцуулж болох дээд хэмжээ</div><div class="big num ${A.allow>0?'pos':'neg'}" style="font-size:clamp(30px,8vw,42px)">${fmt(Math.max(0,A.allow))}</div></div>
+  <div><div class="sm mut">Таны ердийн зарлага</div><div class="num neg" style="font-size:20px;font-weight:700">~${fmt(f.total)}</div></div></div>
+  <div class="sm" style="margin-top:8px">${A.pace?(A.left!=null?`Сарын ${Object.keys(S.set.budgets).length?'төсвөөс':'ердийн зарлагаас'} ${A.left>=0?fmt(A.left)+' үлдсэн':fmt(-A.left)+'-ээр хэтэрсэн'}, ${A.days} өдөрт хуваав.`:`Шинэ сар эхэлнэ: сарын ${fmt(A.pace)}-г ${A.days} өдөрт хуваав.`):'Төсөв тавибал илүү нарийн тооцно.'}${f.due.length?` Маргааш төлөх: ${f.due.map(r=>esc(r.n)+' '+fmt(r.a)).join(', ')}.`:''}${A.allow>0&&f.total>A.allow?' <b class="neg">Ердийн хэмнэлээрээ зарцуулбал хэтэрнэ.</b>':''}</div></div>`};
 /* ---------- UI helpers ---------- */
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),3200)}
 function openSheet(html,bind,modal){const s=$('#sheet');s.innerHTML='<div class="sheet"><div>'+html+'</div></div>';if(!modal)s.firstChild.addEventListener('click',e=>{if(e.target===s.firstChild)closeSheet()});bind&&bind(s)}
@@ -378,7 +390,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 
 /* ---------- HOME ---------- */
 let homeRO;
+const homeSeg=()=>`<div class="seg" id="hSeg"><button data-m="day" class="${S.homeMode==='day'?'on':''}">Өдрөөр</button><button data-m="month" class="${S.homeMode!=='day'?'on':''}">Сараар</button></div>`;
+const bindHome=()=>{$('#hSeg').onclick=e=>{const b=e.target.closest('button');if(b){S.homeMode=b.dataset.m;rHome()}}};
 function rHome(){
+  if(S.homeMode==='day')return dayView('#v-home',homeSeg(),bindHome);
   const m=S.month,l=inMonth(m),s=sum(l),ds=discipline(m);
   const ld=l.length?l[l.length-1].d:m+'-01';
   const bal=balanceAt(m===TODAY.slice(0,7)?TODAY:m+'-'+pad(dim(m)));
@@ -396,8 +411,8 @@ function rHome(){
   for(const u of unusual(m))alerts.push(`<div class="alert">${u}</div>`);
   const up=upcoming(7);
   const sc=ds.score,col=sc>=80?'var(--sl)':sc>=60?'var(--ink)':'var(--red)';
-  $('#v-home').innerHTML=`
-  <div class="mnav"><button class="ibtn" id="mPrev" aria-label="Өмнөх сар">‹</button><b>${mLabel(m)}</b><button class="ibtn" id="mNext" aria-label="Дараах сар">›</button></div>
+  $('#v-home').innerHTML=`${homeSeg()}
+  <div class="mnav" style="margin-top:12px"><button class="ibtn" id="mPrev" aria-label="Өмнөх сар">‹</button><b>${mLabel(m)}</b><button class="ibtn" id="mNext" aria-label="Дараах сар">›</button></div>
   <div class="grid2">
    <div>
     <div class="mut sm">${s.net>=0?'Энэ сарын ашиг (орлого − зарлага)':'Энэ сарын алдагдал (орлого − зарлага)'}</div>
@@ -429,6 +444,7 @@ function rHome(){
     <div class="rows">${top.map(([c,v])=>{const b=S.set.budgets[c];return`<div class="bar"><span>${esc(c)}</span><span class="track"><i style="width:${v/mx*100}%"></i>${b?`<u style="left:${Math.min(100,b/mx*100)}%"></u>`:''}</span><span class="num">${fmtS(v)}</span></div>`}).join('')||'<span class="mut">Зарлага алга</span>'}</div>
    </div>
   </div>`;
+  bindHome();
   const ms=months();
   $('#mPrev').onclick=()=>{const i=ms.indexOf(m);S.month=i>0?ms[i-1]:m;render()};
   $('#mNext').onclick=()=>{const i=ms.indexOf(m);S.month=i<ms.length-1?ms[i+1]:m;render()};
@@ -496,8 +512,9 @@ function rTx(){
 }
 const modeSeg=()=>`<div class="seg" id="txSeg"><button data-m="day" class="${S.txMode!=='list'?'on':''}">Өдрөөр</button><button data-m="list" class="${S.txMode==='list'?'on':''}">Бүх гүйлгээ</button></div>`;
 function bindSeg(){$('#txSeg').onclick=e=>{const b=e.target.closest('button');if(b){S.txMode=b.dataset.m;rTx()}}}
-function rDay(){
-  const all=TX(),ld=lastDate();
+function rDay(){dayView('#v-tx',modeSeg(),bindSeg)}
+function dayView(sel,head,bind){
+  const all=TX(),ld=lastDate(),re=()=>dayView(sel,head,bind);
   if(!S.day||S.day>addDays(TODAY,1))S.day=ld;
   const d=S.day,m=d.slice(0,7),l=all.filter(t=>t.d===d),s=sum(l),fut=d>ld;
   const dm={};for(const t of inMonth(m))if(real(t)&&t.a<0&&t.c!=='Зээл төлөлт')dm[t.d]=(dm[t.d]||0)-t.a;
@@ -505,7 +522,7 @@ function rDay(){
   const avg=(()=>{const v=Object.values(dm);return v.length?v.reduce((a,b)=>a+b,0)/Math.max(1,+(m===ld.slice(0,7)?ld.slice(8):n)):0})();
   let cal=['Да','Мя','Лх','Пү','Ба','Бя','Ня'].map(w=>`<b>${w}</b>`).join('')+'<span></span>'.repeat(first);
   for(let i=1;i<=n;i++){const k=m+'-'+pad(i),v=dm[k]||0,a=v/mx;cal+=`<button data-d="${k}" class="${k===d?'sel':''} ${k>ld?'fut':''}" style="${v?`background:color-mix(in srgb,var(--red) ${Math.round(12+a*70)}%,var(--card));color:${a>.55?'#fff':'inherit'}`:''}">${i}<small style="${a>.55?'color:#fff':''}">${v?fmtS(v).replace(' мян','м').replace(' сая','с'):''}</small></button>`}
-  $('#v-tx').innerHTML=`${modeSeg()}
+  $(sel).innerHTML=`${head}
    <div class="grid2" style="margin-top:12px"><div>
     <div class="mnav"><button class="ibtn" id="dPrev" aria-label="Өмнөх өдөр">‹</button><b>${d.slice(0,4)}.${d.slice(5,7)}.${d.slice(8)} ${WD[D(d).getUTCDay()]}</b><button class="ibtn" id="dNext" aria-label="Дараах өдөр">›</button></div>
     ${fut?fcCard(d):`<div class="kpis" style="margin-top:4px"><div class="kpi"><div class="mut sm">Орлого</div><div class="v num pos">${fmt(s.inc)}</div></div><div class="kpi"><div class="mut sm">Зарлага</div><div class="v num neg">${fmt(s.exp)}</div></div><div class="kpi"><div class="mut sm">Өдрийн эцсийн үлдэгдэл</div><div class="v num">${fmt(balanceAt(d))}</div></div><div class="kpi"><div class="mut sm">Сарын өдрийн дундажтай харьцуулбал</div><div class="v num ${(dm[d]||0)>avg?'neg':'pos'}">${avg?((dm[d]||0)>avg?'+':'')+Math.round(((dm[d]||0)/avg-1)*100)+'%':'–'}</div></div></div>`}
@@ -516,11 +533,11 @@ function rDay(){
     <div class="cal">${cal}</div>
     <p class="sm mut">Өнгө тод байх тусам их зарцуулсан. Зээлийн төлөлт ороогүй. Өдрөө дарж дэлгэрэнгүйг харна.</p>
    </div></div>`;
-  bindSeg();
-  $('#dPrev').onclick=()=>{S.day=addDays(d,-1);rDay()};
-  $('#dNext').onclick=()=>{const nx=addDays(d,1);if(nx<=addDays(ld>TODAY?ld:TODAY,1)){S.day=nx;rDay()}};
-  $('#v-tx').querySelectorAll('.cal [data-d]').forEach(b=>b.onclick=()=>{S.day=b.dataset.d;rDay()});
-  $('#v-tx').querySelectorAll('.tx').forEach(b=>b.onclick=()=>editTx(all.find(t=>t.id===b.dataset.id)));
+  bind();
+  $('#dPrev').onclick=()=>{S.day=addDays(d,-1);re()};
+  $('#dNext').onclick=()=>{const nx=addDays(d,1);if(nx<=addDays(ld>TODAY?ld:TODAY,1)){S.day=nx;re()}};
+  $(sel).querySelectorAll('.cal [data-d]').forEach(b=>b.onclick=()=>{S.day=b.dataset.d;re()});
+  $(sel).querySelectorAll('.tx').forEach(b=>b.onclick=()=>editTx(all.find(t=>t.id===b.dataset.id)));
 }
 function editTx(t){
   if(t&&isDemo()){toast('Энэ бол жишээ гүйлгээ. Өөрийн хуулгаа оруулсны дараа засварлана.');return}
@@ -540,7 +557,7 @@ function editTx(t){
     $('#eSave').onclick=()=>{
       const c=$('#eC').value;const touched=new Set();
       if(nw){const a=parseFloat($('#eA').value);if(!a){toast('Дүнгээ оруулна уу');return}
-        const n={id:'m'+Date.now(),i:Date.now(),d:$('#eD').value||TODAY,a,t:$('#eT').value,ac:$('#eAc').value||'Бэлэн мөнгө',c,uc:1};S.tx.push(n);sortTx(S.tx);touched.add(n.d.slice(0,7));
+        const n={manual:1,id:'m'+Date.now(),i:Date.now(),d:$('#eD').value||TODAY,a,t:$('#eT').value,ac:$('#eAc').value||'Бэлэн мөнгө',c,uc:1};S.tx.push(n);sortTx(S.tx);touched.add(n.d.slice(0,7));
       }else{
         t.c=c;t.uc=1;touched.add(t.d.slice(0,7));
         const k=$('#eR')?.checked&&$('#eK').value.trim();
@@ -643,7 +660,9 @@ function rPlan(){
    <p class="sm">Сүүлийн ${Math.round(days)} өдрийн дунджаар тооцов. ${bsum?(wk>wkB?`<b class="neg">Одоогийн хурдаар төсвөөс ${fmt(wk-wkB)} хэтэрнэ.</b> Өдөрт ${fmt(wkB/7)}-оос илүү зарцуулахгүй байхыг зорь.`:`<b class="pos">Төсөвтөө багтаж байна.</b> Өдөрт ${fmt(wkB/7)} хүртэл зарцуулж болно.`):'Төсөв тавибал 7 хоногийн хязгаар гарна.'}</p>
    <div class="rows">${wtop.map(([c,v])=>`<div class="bar"><span>${esc(c)}</span><span class="track"><i style="width:${v/(wtop[0][1]||1)*100}%"></i></span><span class="num sm">${fmtS(v/days*7)}/7х</span></div>`).join('')}</div>
   </div><div>
-   <h2>Сарын төсөв, зорилго</h2>
+   ${(()=>{const ref=lastDate()>TODAY?lastDate():TODAY,m=ref.slice(0,7),bc=byCat(inMonth(m)),dl=dim(m)-+ref.slice(8)+1,bud=Object.entries(S.set.budgets).filter(([,v])=>v>0);
+     return`<h2>Өнөөдрөөс ангилал бүрээр өдөрт</h2>${bud.length?`<p class="sm mut" style="margin:0 0 6px">Сарын төсвийн үлдэгдлийг үлдсэн ${dl} өдөрт хуваав.</p><div class="card">${bud.map(([c,v])=>{const left=v-(bc[c]||0);return`<div class="tx" style="cursor:default"><span class="ic" style="background:${CC[c]||'#57534e'}">${esc(c.slice(0,1))}</span><span class="d">${esc(c)}</span><span class="m">Үлдсэн ${fmt(left)} / ${fmt(v)}</span><span class="a num ${left>0?'pos':'neg'}">${left>0?fmt(left/dl)+'/өдөр':'Хэтэрсэн'}</span></div>`}).join('')}</div>`:'<p class="sm mut">Доор ангиллын төсөв тавибал өдөр бүр хэдийг зарцуулж болохыг харуулна.</p>'}`})()}
+   <h2 style="margin-top:22px">Сарын төсөв, зорилго</h2>
    <label class="f" style="margin-bottom:10px">Орлогынхоо хэдэн хувийг хадгалах вэ<input type="number" id="pGoal" value="${S.set.goal}"></label>
    <div class="scroll"><table><thead><tr><th>Ангилал</th><th class="r">Дундаж/сар</th><th class="r">Төсөв, ₮</th></tr></thead><tbody>
    ${OUTC.map(c=>`<tr><td>${esc(c)}</td><td class="r num mut">${av?fmtS(av.cats[c]||0):'–'}</td><td class="r"><input type="number" inputmode="numeric" data-bud="${esc(c)}" value="${S.set.budgets[c]||''}" placeholder="${av&&av.cats[c]?Math.round(av.cats[c]*.9/1000)*1000:''}" style="max-width:9em;text-align:right"></td></tr>`).join('')}
@@ -790,19 +809,30 @@ function showMap(){
   $('#mX').onclick=()=>{imp=null;rImp()};
   $('#mGo').onclick=()=>doImport(prev);
 }
+const acId=a=>{const m=String(a||'').match(/(\d{4})\s*$/);return m?m[1]:String(a||'')};
+const dkey=t=>[acId(t.ac),t.d,Math.round(t.a)].join('|');
+function dedupeAll(){
+  const g={};for(const t of S.tx)(g[dkey(t)]||(g[dkey(t)]=[])).push(t);
+  const drop=new Set();
+  for(const l of Object.values(g)){if(l.length<2)continue;const by={};for(const t of l){const b=t.bt||(t.ac+'|'+(/\*{3,}|charges for|^\d{6,}/i.test(t.t||'')&&!/· карт/.test(t.t||'')?'raw':'new'));(by[b]||(by[b]=[])).push(t)}
+    const bs=Object.values(by);if(bs.length<2)continue;bs.sort((x,y)=>y.length-x.length||((y[0].uc?1:0)-(x[0].uc?1:0)));for(const b of bs.slice(1))for(const t of b)if(!t.manual)drop.add(t)}
+  if(!drop.size)return 0;const ms=new Set([...drop].map(t=>t.d.slice(0,7)));S.tx=S.tx.filter(t=>!drop.has(t));persist([...ms]);return drop.size;
+}
 function doImport(list){
-  const base=t=>[t.ac,t.d,t.a,t.t,t.b??''].join('|');
+  const base=t=>dkey(t);
   const occ=arr=>{const c={};return arr.map(t=>{const b=base(t);c[b]=(c[b]||0)+1;return b+'#'+c[b]})};
   const have=new Set(occ(S.tx));const keys=occ(list);let n=0,dup=0;const touched=new Set();let i=Date.now();
-  for(const [j,t] of list.entries()){if(have.has(keys[j])){dup++;continue}t.id='t'+(i++)+Math.random().toString(36).slice(2,6);t.i=i;t.c=categorize(t);S.tx.push(t);touched.add(t.d.slice(0,7));n++}
+  const bt='b'+Date.now();
+  for(const [j,t] of list.entries()){if(have.has(keys[j])){dup++;continue}t.bt=bt;t.id='t'+(i++)+Math.random().toString(36).slice(2,6);t.i=i;t.c=categorize(t);S.tx.push(t);touched.add(t.d.slice(0,7));n++}
   // own-account transfers: equal and opposite amounts in two different accounts within a day
   const neg=S.tx.filter(t=>t.a<0&&!t.uc&&CT[t.c]!=='x');
   for(const t of neg){const m=S.tx.find(u=>u.a===-t.a&&u.ac!==t.ac&&!u.uc&&CT[u.c]!=='x'&&Math.abs(D(u.d)-D(t.d))<=864e5);if(m){t.c=m.c='Өөрийн данс хооронд';touched.add(t.d.slice(0,7));touched.add(m.d.slice(0,7))}}
   if(imp.open!=null&&list.length&&imp.mp.b<0){const first=list.reduce((a,t)=>t.d<a?t.d:a,list[0].d);if(!S.tx.some(t=>t.ac===imp.ac&&t.d<first))S.set.start[imp.ac]=imp.open}
   sortTx(S.tx);S.set.maps[imp.sig]={...imp.mp,ac:imp.ac};
   persist([...touched],true);imp=null;S.month=null;
-  const tf=forecastDay(addDays(lastDate()>TODAY?lastDate():TODAY,1));
-  toast(`${n} шинэ гүйлгээ орлоо${dup?`, ${dup} давхардсаныг алгаслаа`:''}. Маргааш ~${fmt(tf.total)} зарцуулах төлөвтэй.`);S.view='tx';S.txMode='day';S.day=lastDate();render();top0();
+  const dd=dedupeAll();if(dd)dup+=dd;
+  const tf=allowTomorrow();
+  toast(`${n} шинэ гүйлгээ орлоо${dup?`, ${dup} давхардсаныг алгаслаа`:''}. Маргааш ${fmt(Math.max(0,tf.allow))} хүртэл зарцуулж болно.`);S.view='tx';S.txMode='day';S.day=lastDate();render();top0();
 }
 
 /* ---------- GOALS, NET WORTH, CHALLENGES ---------- */
@@ -907,4 +937,4 @@ if(getPin())lock();
 initStore();
 }
 </script>
-<script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script></body></html>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{})</script></body></html>
