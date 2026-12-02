@@ -117,7 +117,7 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0}
 
 <div id="scr">
 <header class="top"><div class="wrap">
-  <div class="brand"><span class="tab-red">Санхүү</span><span class="chip">v10</span><span class="mut sm" id="syncState">Ачаалж байна…</span></div>
+  <div class="brand"><span class="tab-red">Санхүү</span><span class="chip">v11</span><span class="mut sm" id="syncState">Ачаалж байна…</span></div>
   <h1 id="vtitle">Миний санхүүгийн дэвтэр</h1>
   <div id="demoBar"></div>
 </div></header>
@@ -163,7 +163,7 @@ const mLabel=m=>m.slice(0,4)+' оны '+MN[+m.slice(5,7)-1];
 const WD=['Ням','Даваа','Мягмар','Лхагва','Пүрэв','Баасан','Бямба'];
 const dLabel=d=>d.slice(5,7)+'.'+d.slice(8)+' '+WD[D(d).getUTCDay()];
 
-const CATS=[['Цалин','in'],['Бизнес орлого','in'],['Хүү, өгөөж','in'],['Бусад орлого','in'],['Хүнс','out'],['Хоол, кафе','out'],['Тээвэр, шатахуун','out'],['Орон байр','out'],['Ашиглалтын төлбөр','out'],['Холбоо, интернет','out'],['Зээл төлөлт','out'],['Эрүүл мэнд','out'],['Боловсрол','out'],['Хувцас','out'],['Зугаа цэнгэл','out'],['Гэр бүл, бэлэг','out'],['Банкны шимтгэл','out'],['Хувь хүнд шилжүүлэг','out'],['Бусад зарлага','out'],['Өөрийн данс хооронд','x'],['Зээл авсан (орлого биш)','x']];
+const CATS=[['Цалин','in'],['Бизнес орлого','in'],['Хүү, өгөөж','in'],['Бусад орлого','in'],['Хүнс','out'],['Хоол, кафе','out'],['Тээвэр, шатахуун','out'],['Орон байр','out'],['Ашиглалтын төлбөр','out'],['Холбоо, интернет','out'],['Зээл төлөлт','out'],['Эрүүл мэнд','out'],['Боловсрол','out'],['Хувцас','out'],['Зугаа цэнгэл','out'],['Гэр бүл, бэлэг','out'],['Банкны шимтгэл','out'],['Хувь хүнд шилжүүлэг','out'],['Бусад зарлага','out'],['Өөрийн данс хооронд','x'],['Зээл авсан (орлого биш)','x'],['Авлага (зээлдүүлсэн)','x'],['Авлага буцаалт','x'],['Өглөг төлсөн','x']];
 const CT=Object.fromEntries(CATS);
 const OUTC=CATS.filter(c=>c[1]==='out').map(c=>c[0]);
 const RULES=[
@@ -184,7 +184,7 @@ const RULES=[
  ['бэлэг|gift|ээж|аав|төрсөн өдөр','Гэр бүл, бэлэг'],
  ['socialpay|шилжүүлэг|transfer|илгээв|ilgeev','Хувь хүнд шилжүүлэг']].map(([k,c])=>[new RegExp(k,'i'),c]);
 
-const DEF={budgets:{},goal:20,infl:7,grow:5,buffer:3,wishes:[],rules:[],maps:{},start:{},loans:[],recur:[],goals:[],assets:[],nw:{},ch:[],wk:{}};
+const DEF={budgets:{},goal:20,infl:7,grow:5,buffer:3,wishes:[],rules:[],maps:{},start:{},loans:[],recur:[],goals:[],assets:[],nw:{},ch:[],wk:{},debts:[],subX:{},fx:{USD:3450,EUR:3750,CNY:480,RUB:38,KRW:2.5,JPY:23},hs:{},wsave:0};
 const S={tx:[],set:structuredClone(DEF),mode:'loading',view:'home',month:null,repG:'day',homeMode:'day',txF:{q:'',p:'month',ac:'',c:''},more:300};
 let col=null,demoTx=null;
 
@@ -337,10 +337,10 @@ function loanPlan(L){
   return{ok:true,n,int,end:addMonths(TODAY.slice(0,7),n)};
 }
 function livingPace(){const b=Object.entries(S.set.budgets).filter(([c])=>c!=='Зээл төлөлт').reduce((a,[,v])=>a+(+v||0),0);if(b)return b;const av=monthlyAvg(6);return av?av.exp-(av.cats['Зээл төлөлт']||0):0}
-const CC={'Цалин':'#2e6f8e','Бизнес орлого':'#2e6f8e','Хүү, өгөөж':'#2e6f8e','Бусад орлого':'#4f8fae','Хүнс':'#d9822b','Хоол, кафе':'#c2410c','Тээвэр, шатахуун':'#7c3aed','Орон байр':'#0f766e','Ашиглалтын төлбөр':'#0e7490','Холбоо, интернет':'#2563eb','Зээл төлөлт':'#b91c1c','Эрүүл мэнд':'#16a34a','Боловсрол':'#4338ca','Хувцас':'#db2777','Зугаа цэнгэл':'#9333ea','Гэр бүл, бэлэг':'#e11d48','Банкны шимтгэл':'#6b7280','Хувь хүнд шилжүүлэг':'#a16207','Бусад зарлага':'#57534e','Өөрийн данс хооронд':'#94a3b8','Зээл авсан (орлого биш)':'#94a3b8'};
-const txRow=(t,need)=>`<button class="tx" data-id="${esc(t.id)}"><span class="ic" style="background:${CC[t.c]||'#57534e'}">${esc((t.c||'?').slice(0,1))}</span><span class="d">${esc(t.t||'(утгагүй)')}</span><span class="m">${need==='need'&&!t.n?'<b class="neg">шалтгаан бичээгүй</b> · ':''}${t.n?'✎ '+esc(t.n)+' · ':''}${esc(t.c)}${t.sp?.length?' +'+t.sp.length+' хуваалт':''} · ${esc(t.ac)}${t.b!=null&&t.b!==''?' · үлд. '+fmt(+t.b):''}</span><span class="a num ${CT[t.c]==='x'?'mut':t.a>0?'pos':'neg'}">${sgn(t.a)}</span></button>`;
+const CC={'Цалин':'#2e6f8e','Бизнес орлого':'#2e6f8e','Хүү, өгөөж':'#2e6f8e','Бусад орлого':'#4f8fae','Хүнс':'#d9822b','Хоол, кафе':'#c2410c','Тээвэр, шатахуун':'#7c3aed','Орон байр':'#0f766e','Ашиглалтын төлбөр':'#0e7490','Холбоо, интернет':'#2563eb','Зээл төлөлт':'#b91c1c','Эрүүл мэнд':'#16a34a','Боловсрол':'#4338ca','Хувцас':'#db2777','Зугаа цэнгэл':'#9333ea','Гэр бүл, бэлэг':'#e11d48','Банкны шимтгэл':'#6b7280','Хувь хүнд шилжүүлэг':'#a16207','Бусад зарлага':'#57534e','Өөрийн данс хооронд':'#94a3b8','Зээл авсан (орлого биш)':'#94a3b8','Авлага (зээлдүүлсэн)':'#a16207','Авлага буцаалт':'#4f8fae','Өглөг төлсөн':'#94a3b8'};
+const txRow=(t,need)=>`<button class="tx" data-id="${esc(t.id)}"><span class="ic" style="background:${CC[t.c]||'#57534e'}">${esc((t.c||'?').slice(0,1))}</span><span class="d">${esc(t.t||'(утгагүй)')}</span><span class="m">${need==='need'&&!t.n?'<b class="neg">шалтгаан бичээгүй</b> · ':''}${t.n?'✎ '+esc(t.n)+' · ':''}${esc(t.c)}${t.sp?.length?' +'+t.sp.length+' хуваалт':''}${t.fc?' · '+(+t.fa).toLocaleString('en-US')+' '+t.fc:''} · ${esc(t.ac)}${t.b!=null&&t.b!==''?' · үлд. '+fmt(+t.b):''}</span><span class="a num ${CT[t.c]==='x'?'mut':t.a>0?'pos':'neg'}">${sgn(t.a)}</span></button>`;
 function forecastDay(d){
-  const ref=lastDate(),wd=D(d).getUTCDay(),from=addDays(ref,-56),rc=recurring(),rk=new Set(rc.map(r=>r.k));
+  const ref=lastDate(),wd=D(d).getUTCDay(),f0=TX()[0]?.d||ref,from=f0>addDays(ref,-56)?addDays(f0,-1):addDays(ref,-56),rc=recurring(),rk=new Set(rc.map(r=>r.k));
   const days={};for(const t of TX()){if(t.d<from||t.d>ref||!real(t)||t.a>=0||t.c==='Зээл төлөлт'||rk.has(norm(t.t)))continue;if(D(t.d).getUTCDay()===wd)days[t.d]=(days[t.d]||0)-t.a}
   let n=0;for(let x=ref;x>from;x=addDays(x,-1))if(D(x).getUTCDay()===wd)n++;
   const base=n?Object.values(days).reduce((a,b)=>a+b,0)/n:0;
@@ -384,7 +384,76 @@ function salaryCard(P){
 function wkUse(){const a=monday(TODAY),bc=byCat(TX().filter(t=>t.d>=a&&t.d<=TODAY));return{a,bc,all:Object.entries(bc).filter(([c])=>c!=='Зээл төлөлт').reduce((x,[,v])=>x+v,0),dl:7-((D(TODAY).getUTCDay()+6)%7)}}
 const wkName=c=>c==='_all'?'Нийт зарлага (зээлгүй)':c;
 function wkAlerts(){const W=wkUse(),o=[];for(const [c,v] of Object.entries(S.set.wk||{})){if(!(v>0))continue;const u=c==='_all'?W.all:(W.bc[c]||0);if(u>=v*.8)o.push(`<div class="alert">7 хоногийн хязгаар, ${esc(wkName(c))}: ${Math.round(u/v*100)}% (${fmt(u)} / ${fmt(v)}). ${u>v?'<b>Хэтэрсэн!</b>':`${W.dl} өдөрт ${fmt(v-u)} үлдсэн.`}</div>`)}return o}
-function homeTop(){const P=salaryPlan(),fresh=P&&P.last>=addDays(lastDate(),-6),a=wkAlerts();return(fresh?salaryCard(P):'')+(a.length?`<div style="margin-top:12px">${a.join('')}</div>`:'')}
+function cashflow(n){
+  n=n||30;const ref=lastDate(),P=salaryPlan(),days=[];let bal=balanceAt(ref);const start=bal;
+  const sd=new Set();if(P){for(let d=P.last;d<=addDays(ref,n);d=addDays(d,P.gap))if(d>ref)sd.add(d)}
+  for(let i=1;i<=n;i++){const d=addDays(ref,i),f=forecastDay(d),inc=sd.has(d)?P.amt:0,ev=[];if(inc)ev.push(['Цалин',inc]);for(const r of f.due)ev.push([r.n,-r.a]);bal+=inc-f.total;days.push({d,inc,out:f.total,bal,ev})}
+  const min=days.reduce((a,x)=>x.bal<a.bal?x:a,days[0]),neg=days.find(x=>x.bal<0);
+  return{ref,start,days,min,neg};
+}
+function cfCard(C){
+  const top=Math.max(0,C.start,...C.days.map(x=>x.bal)),bot=Math.min(0,...C.days.map(x=>x.bal)),rg=Math.max(1,top-bot),H=120,zy=top/rg*H,w=100/C.days.length;
+  const bars=C.days.map((x,i)=>{const h=Math.abs(x.bal)/rg*H,t=x.bal>=0?zy-h:zy;return`<span title="${x.d}: ${fmt(x.bal)}" style="position:absolute;left:${i*w}%;width:calc(${w}% - 2px);top:${t}px;height:${Math.max(1,h)}px;border-radius:3px;background:${x.bal>=0?'var(--sl)':'var(--red)'};opacity:${x.inc?1:.75}"></span>${x.inc?`<span style="position:absolute;left:calc(${(i+.5)*w}% - 5px);top:-12px;font-size:10px;color:var(--sl)">▼</span>`:''}`}).join('');
+  const ev=C.days.filter(x=>x.ev.length).slice(0,8);
+  return`${C.neg?`<div class="alert">${dLabel(C.neg.d)}-нд үлдэгдэл хасах руу орох төлөвтэй (${fmt(C.neg.bal)}). Түүнээс өмнө зарлагаа танах эсвэл мөнгөө бэлдэх хэрэгтэй.</div>`:`<div class="alert good">Ирэх ${C.days.length} хоногт үлдэгдэл хасах руу орохгүй. Хамгийн бага нь ${dLabel(C.min.d)}-нд ${fmt(C.min.bal)}.</div>`}
+  <div style="position:relative;height:${H}px;margin:18px 0 4px;border-bottom:1px solid var(--rule)">${bot<0?`<span style="position:absolute;left:0;right:0;top:${zy}px;border-top:1px dashed var(--ink)"></span>`:''}${bars}</div>
+  <div class="sm mut" style="display:flex;justify-content:space-between"><span>${C.days[0].d.slice(5).replace('-','.')}</span><span>Одоо ${fmtS(C.start)} → ${fmtS(C.days.at(-1).bal)}</span><span>${C.days.at(-1).d.slice(5).replace('-','.')}</span></div>
+  ${ev.length?`<div class="card" style="margin-top:8px">${ev.map(x=>`<div class="wish" style="grid-template-columns:auto minmax(0,1fr) auto"><span class="chip">${dLabel(x.d)}</span><span class="sm" style="overflow:hidden;text-overflow:ellipsis">${x.ev.map(e=>`${esc(e[0])} <b class="num ${e[1]>0?'pos':'neg'}">${sgn(e[1])}</b>`).join(', ')}</span><span class="num sm ${x.bal<0?'neg':''}">${fmtS(x.bal)}</span></div>`).join('')}</div>`:''}
+  <p class="sm mut">Цалин (▼), тогтмол төлбөр, ${WD[0].toLowerCase()}-${WD[6].toLowerCase()} гараг бүрийн ердийн зарлагаар тооцов.</p>`;
+}
+const SUBRE=/netflix|spotify|apple|icloud|google|youtube|chatgpt|openai|adobe|microsoft|canva|disney|hbo|amazon|prime|steam|playstation|xbox|univision|юнивишн|ddish|дидиш|\bvoo\b|looktv|skymedia|unitel|юнител|mobicom|мобиком|skytel|скайтел|g-?mobile|фитнес|fitness|\bgym\b/i;
+function subs(){
+  const out={};for(const r of recurring())if(r.auto&&(SUBRE.test(r.n)||r.c==='Холбоо, интернет'))out[r.k]={k:r.k,n:r.n,a:r.a,last:null};
+  const from=addDays(lastDate(),-62);for(const t of TX()){if(t.d<from||t.a>=0||!real(t)||!SUBRE.test(t.t||''))continue;const k=norm(t.t);if(!out[k])out[k]={k,n:merch(t),a:-t.a,last:t.d};else{out[k].last=t.d}}
+  return Object.values(out).sort((a,b)=>b.a-a.a);
+}
+const debtsOpen=k=>(S.set.debts||[]).filter(x=>x.k===k&&!x.done).reduce((s,x)=>s+Math.max(0,x.a-(x.got||0)),0);
+const STOPW=/^(socialpay|гүйлгээ|гүйлгээг|qpay|шилжүүлэг|transfer|карт|card|хаан|голомт|банк|bank|tdb|ххб|from|to|ilgeev|илгээв|руу|аас|ээс|оос|өөс)$/i;
+const dTok=n=>String(n||'').toLowerCase().split(/[^\p{L}\d]+/u).filter(w=>w.length>=3&&!STOPW.test(w)&&!/^\d+$/.test(w));
+function matchDebts(list){let n=0;for(const t of list){if(t.uc)continue;const tl=(t.t||'').toLowerCase();
+  for(const x of S.set.debts||[]){if(x.done)continue;const want=x.k==='r'?t.a>0:t.a<0;if(!want)continue;const rem=x.a-(x.got||0),tk=dTok(x.n);if(!tk.length||Math.abs(t.a)>rem+1||!tk.some(w=>tl.includes(w)))continue;
+    x.got=(x.got||0)+Math.abs(t.a);if(x.a-x.got<=1)x.done=TODAY;t.c=x.k==='r'?'Авлага буцаалт':'Өглөг төлсөн';n++;break}}return n}
+function health(){
+  const av=monthlyAvg(3);if(!av)return null;const live=Math.max(1,av.exp-(av.cats['Зээл төлөлт']||0)),bal=Math.max(0,balanceAt(TODAY)),em=bal/live;
+  const loanPay=S.set.loans.length?S.set.loans.reduce((a,l)=>a+(+l.pay||0),0):(av.cats['Зээл төлөлт']||0),dti=av.inc?loanPay/av.inc:1,rate=av.inc?(av.inc-av.exp)/av.inc:0;
+  const ds=av.ms.map(m=>discipline(m).score),disc=ds.reduce((a,b)=>a+b,0)/ds.length,cl=v=>Math.max(0,Math.min(1,v));
+  const parts=[['Нөөц сан',25*cl(em/Math.max(1,S.set.buffer)),`${em.toFixed(1)} сарын амьжиргааны зардал (зорилт ${S.set.buffer})`,'Сар бүр орлогынхоо тодорхой хэсгийг нөөц сан руу хийж, хөндөхгүй байх'],
+    ['Зээлийн дарамт',25*cl((0.5-dti)/0.3),`Зээлийн төлөлт орлогын ${Math.round(dti*100)}% (20%-иас бага байх нь сайн)`,'Өндөр хүүтэй зээлээ түрүүлж хаах, шинэ зээл авахгүй байх'],
+    ['Хадгалалт',25*cl(rate/((S.set.goal||20)/100)),`Орлогын ${Math.round(rate*100)}%-ийг хадгалсан (зорилт ${S.set.goal}%)`,'Цалин орсон өдөр хадгаламжаа түрүүлж шилжүүлэх'],
+    ['Сахилга',25*disc/100,`Сүүлийн ${ds.length} сарын сахилгын оноо дунджаар ${Math.round(disc)}`,'Ангилал бүрт төсөв, 7 хоногийн хязгаар тавьж мөрдөх']];
+  return{score:Math.round(parts.reduce((a,x)=>a+x[1],0)),parts};
+}
+function weekSum(a){
+  const e=addDays(a,6),pa=addDays(a,-7),L=TX().filter(t=>t.d>=a&&t.d<=e),P=TX().filter(t=>t.d>=pa&&t.d<a);if(!L.length)return'';
+  const bc=byCat(L),pb=byCat(P),liv=b=>Object.entries(b).filter(([c])=>c!=='Зээл төлөлт').reduce((x,[,v])=>x+v,0),lv=liv(bc),pv=liv(pb);
+  const end=e<lastDate()?e:lastDate(),spD=new Set(L.filter(t=>real(t)&&t.a<0&&!['Зээл төлөлт','Орон байр','Ашиглалтын төлбөр','Холбоо, интернет','Банкны шимтгэл'].includes(t.c)).map(t=>t.d));
+  let nd=0,free=0;for(let d=a;d<=end;d=addDays(d,1)){nd++;if(!spD.has(d))free++}
+  const diff=OUTC.filter(c=>c!=='Зээл төлөлт').map(c=>[c,(bc[c]||0)-(pb[c]||0)]).filter(x=>Math.abs(x[1])>=5000).sort((x,y)=>y[1]-x[1]);
+  const good=[],bad=[];
+  if(pv&&lv<=pv)good.push(`Өмнөх 7 хоногоос ${fmt(pv-lv)}-ээр бага зарцуулсан`);else if(pv)bad.push(`Өмнөх 7 хоногоос ${fmt(lv-pv)}-ээр их зарцуулсан`);
+  if(free)good.push(`${free} өдөр огт зарцуулаагүй`);
+  for(const [c,v] of diff.filter(x=>x[1]<0).slice(-2))good.push(`${esc(c)} ${fmt(-v)}-ээр буурсан`);
+  for(const [c,v] of diff.filter(x=>x[1]>0).slice(0,2))bad.push(`${esc(c)} ${fmt(v)}-ээр өссөн`);
+  for(const [c,v] of Object.entries(S.set.wk||{})){const u=c==='_all'?lv:(bc[c]||0);if(v>0&&u>v)bad.push(`${esc(wkName(c))}: хязгаараас ${fmt(u-v)}-ээр хэтэрсэн`)}
+  const A=allowTomorrow(),up=upcoming(7).reduce((x,r)=>x+r.a,0),li=x=>x.map(y=>`<li>${y}</li>`).join('');
+  return`<div class="panel" style="margin-top:12px"><h3 style="margin-bottom:2px">7 хоногийн дүгнэлт: ${a.slice(5).replace('-','.')} – ${e.slice(5).replace('-','.')}</h3>
+   <p class="sm" style="margin:0 0 8px">Амьжиргааны зарлага <b class="neg">${fmt(lv)}</b>${pv?` (өмнөх 7 хоногт ${fmt(pv)})`:''}.</p>
+   <div class="fgrid"><div><h3 class="pos">Сайн</h3><ul class="sm" style="margin:0;padding-left:18px">${li(good)||'<li>–</li>'}</ul></div><div><h3 class="neg">Анхаарах</h3><ul class="sm" style="margin:0;padding-left:18px">${li(bad)||'<li>Онцгой зүйл алга</li>'}</ul></div>
+   <div><h3>Ирэх 7 хоногт</h3><ul class="sm" style="margin:0;padding-left:18px"><li>Өдөрт <b>${fmt(Math.max(0,A.allow))}</b> хүртэл зарцуулах</li>${up?`<li>Тогтмол төлбөр ${fmt(up)} гарна</li>`:''}</ul></div></div></div>`;
+}
+function wishReady(){return(S.set.wishes||[]).filter(w=>!w.done&&w.at&&(D(TODAY)-D(w.at))/864e5>=30)}
+function quickAdd(){
+  const use={};for(const t of TX().slice(-400))if(real(t)&&t.a<0&&!['Зээл төлөлт','Банкны шимтгэл','Хувь хүнд шилжүүлэг','Бусад зарлага','Орон байр','Ашиглалтын төлбөр'].includes(t.c))use[t.c]=(use[t.c]||0)+1;
+  const top=Object.entries(use).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);for(const c of ['Хүнс','Хоол, кафе','Тээвэр, шатахуун','Зугаа цэнгэл','Хувцас','Бусад зарлага'])if(!top.includes(c))top.push(c);
+  return`<div class="panel" style="margin-top:12px;padding:12px 14px"><div class="sm mut" style="margin-bottom:6px">Бэлнээр зарцуулсан уу? Дүнгээ бичээд ангиллаа дар.</div><input id="qA" type="number" inputmode="numeric" placeholder="Дүн, ₮"><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${top.slice(0,6).map(c=>`<button class="chip" data-qa="${esc(c)}" style="border:0;cursor:pointer;padding:8px 12px;font-size:14px;background:${CC[c]||'#57534e'};color:#fff">${esc(c)}</button>`).join('')}</div></div>`;
+}
+function bindQuick(){document.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{const a=Math.abs(parseFloat($('#qA').value));if(!a){toast('Эхлээд дүнгээ бичнэ үү');$('#qA').focus();return}const c=b.dataset.qa;const n={manual:1,id:'m'+Date.now(),i:Date.now(),d:TODAY,a:-a,t:'Бэлэн мөнгө: '+c,ac:'Бэлэн мөнгө',c,uc:1};S.tx.push(n);sortTx(S.tx);persist([TODAY.slice(0,7)]);toast(`${c}: ${fmt(a)} бичлээ`);S.day=TODAY;render()})}
+function homeTop(){
+  const P=salaryPlan(),fresh=P&&P.last>=addDays(lastDate(),-6),a=wkAlerts(),dw=D(TODAY).getUTCDay();
+  if(!isDemo()){const C=cashflow(10);if(C.neg)a.unshift(`<div class="alert">${dLabel(C.neg.d)}-нд үлдэгдэл хасах руу орох төлөвтэй (${fmt(C.neg.bal)}). <a href="#" data-go="plan">Мөнгөн урсгал</a></div>`)}
+  for(const w of wishReady())a.push(`<div class="alert good">"${esc(w.n)}" хүслийн жагсаалтад нэмээд 30 хоног боллоо. Одоо ч хэрэгтэй юу? <a href="#" data-go="plan">Шийдэх</a></div>`);
+  return quickAdd()+(fresh?salaryCard(P):'')+(a.length?`<div style="margin-top:12px">${a.join('')}</div>`:'')+(dw===0||dw===1?weekSum(dw===0?monday(TODAY):addDays(monday(TODAY),-7)):'');
+}
 /* ---------- UI helpers ---------- */
 function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),3200)}
 function openSheet(html,bind,modal){const s=$('#sheet');s.innerHTML='<div class="sheet"><div>'+html+'</div></div>';if(!modal)s.firstChild.addEventListener('click',e=>{if(e.target===s.firstChild)closeSheet()});bind&&bind(s)}
@@ -556,7 +625,7 @@ function dayView(sel,head,bind){
     <div class="cal">${cal}</div>
     <p class="sm mut">Өнгө тод байх тусам их зарцуулсан. Зээлийн төлөлт ороогүй. Өдрөө дарж дэлгэрэнгүйг харна.</p>
    </div></div>`;
-  bind();
+  bind();if(sel==='#v-home')bindQuick();
   $('#dPrev').onclick=()=>{S.day=addDays(d,-1);re()};
   $('#dNext').onclick=()=>{const nx=addDays(d,1);if(nx<=addDays(ld>TODAY?ld:TODAY,1)){S.day=nx;re()}};
   $(sel).querySelectorAll('.cal [data-d]').forEach(b=>b.onclick=()=>{S.day=b.dataset.d;re()});
@@ -578,7 +647,8 @@ function editTx(t){
    <label class="f" style="margin-top:10px">Тэмдэглэл, шалтгаан<input id="eN" value="${esc(t.n||'')}" placeholder="Жишээ: найзын хурим, яаралтай засвар"></label>
    ${nw?'':`<details style="margin-top:6px" ${sp.length?'open':''}><summary>Ангиллаар хуваах</summary><p class="sm mut" style="margin:0 0 6px">Жишээ нь дэлгүүрт төлсөн ${fmt(Math.abs(t.a))}-өөс 30,000 нь хувцас байвал энд нэмнэ. Үлдсэн хэсэг нь дээрх ангилалдаа үлдэнэ.</p><div id="eSp"></div><button type="button" class="btn ghost" id="eSpAdd">+ Хэсэг нэмэх</button></details>`}
    ${nw?'':`<label class="f" style="margin-top:10px"><span><input type="checkbox" id="eR" style="width:auto;min-height:0" checked> Утгад нь энэ үг орсон бүх гүйлгээнд ижил ангилал өгөх</span><input id="eK" value="${esc(kw)}"></label>`}
-   <div class="btns"><button class="btn" id="eSave">Хадгалах</button><button class="btn ghost" id="eCancel">Болих</button>${nw?'':'<button class="btn danger" id="eDel">Устгах</button>'}</div>`,()=>{
+   <div class="btns"><button class="btn" id="eSave">Хадгалах</button><button class="btn ghost" id="eCancel">Болих</button>${nw?'':'<button class="btn danger" id="eDel">Устгах</button>'}</div>
+   ${!nw&&CT[t.c]!=='x'?`<div class="btns"><button class="btn ghost" id="eDebt">${t.a<0?'Зээлдүүлсэн, буцааж авна (авлага)':'Зээл авсан, буцааж өгнө (өглөг)'}</button></div>`:''}`,()=>{
     $('#eCancel').onclick=closeSheet;
     const drawSp=()=>{const b=$('#eSp');if(!b)return;
       b.innerHTML=sp.map((p,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 36px;gap:6px;margin-bottom:6px;align-items:center"><input type="number" inputmode="numeric" data-spa="${i}" value="${p.a||''}" placeholder="Дүн"><select data-spc="${i}">${catOpts(p.c,kind)}</select><button type="button" class="x" data-spx="${i}" aria-label="Хасах">×</button></div>`).join('')+(sp.length?'<p class="sm" id="spRest" style="margin:0 0 8px"></p>':'');
@@ -600,6 +670,7 @@ function editTx(t){
       }
       persist([...touched],!nw);closeSheet();render();
     };
+    $('#eDebt')&&($('#eDebt').onclick=()=>{const who=String(t.t||'').split(' · ')[1]||merch(t);S.set.debts=(S.set.debts||[]).concat({id:'d'+Date.now(),n:who,a:Math.abs(t.a),got:0,k:t.a<0?'r':'p',d:t.d,tx:t.id});t.c=t.a<0?'Авлага (зээлдүүлсэн)':'Зээл авсан (орлого биш)';t.uc=1;persist([t.d.slice(0,7)],true);closeSheet();toast('Зорилго хэсгийн "Өглөг, авлага"-д нэмлээ');render()});
     $('#eDel')&&($('#eDel').onclick=()=>{$('#eDel').textContent='Дахин дарж баталгаажуул';$('#eDel').onclick=()=>{S.tx=S.tx.filter(x=>x!==t);persist([t.d.slice(0,7)]);closeSheet();render()}});
   });
 }
@@ -618,6 +689,7 @@ function rRep(){
   $('#v-rep').innerHTML=`
   <div class="mnav"><button class="ibtn" id="rPrev" aria-label="Өмнөх сар">‹</button><b>${mLabel(S.month)}</b><button class="ibtn" id="rNext" aria-label="Дараах сар">›</button></div>
   ${monthSummary(S.month)}
+  ${weekSum(monday(lastDate()))}
   <div class="grid2" style="margin-top:22px"><div>
    <h2>Сүүлийн 12 сарын орлого, зарлага</h2>
    <p class="mut sm" style="margin:0">12 сарын нийт: орлого <b class="pos">${fmt(yr.inc)}</b>, зарлага <b class="neg">${fmt(yr.exp)}</b>, ${yr.net>=0?'ашиг':'алдагдал'} <b class="${yr.net>=0?'pos':'neg'}">${sgn(yr.net)}</b>${yr.inc?`, хадгалсан ${Math.round(yr.net/yr.inc*100)}%`:''}.</p>
@@ -697,9 +769,10 @@ function rPlan(){
   const s56=sum(l56),wk=s56.exp/days*7,wkInc=s56.inc/days*7,bsum=Object.values(S.set.budgets).reduce((a,b)=>a+(+b||0),0),wkB=bsum*12/52;
   const wc=byCat(l56),wtop=Object.entries(wc).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const W=WISH();
-  const SP=salaryPlan();
+  const SP=salaryPlan();if(!isDemo()){let ch=0;for(const w of S.set.wishes)if(!w.at){w.at=TODAY;ch=1}if(ch)persist([],true)}
   $('#v-plan').innerHTML=`
   ${SP?`<div style="margin-bottom:24px;max-width:640px"><h2>Цалингийн хуваарилалт</h2><p class="sm mut" style="margin:0">Цалин орох бүрт тогтмол төлбөр, зээл, хадгаламжийн хувь (${S.set.goal}%), амьжиргаанд хэдийг хуваарилахыг тооцно.</p>${salaryCard(SP)}</div>`:''}
+  ${TX().length?`<div style="margin-bottom:24px;max-width:640px"><h2>Ирэх 30 хоногийн мөнгөн урсгал</h2>${cfCard(cashflow(30))}</div>`:''}
   <div class="grid2"><div>
    <h2>${fc?`${fc.ny} оны таамаг`:'Ирэх жилийн таамаг'}</h2>
    ${fc?`<p class="sm" style="margin:0">Сүүлийн ${fc.av.n} сарын ${fc.full?'сар бүрийн бодит үзүүлэлт (улирлын хэлбэлзэлтэй)':'дундаж'} дээр орлого +${S.set.grow}%, үнийн өсөлт +${S.set.infl}% тооцов. Он дуусахад хуримтлал <b class="${fc.rows[11].cum>=0?'pos':'neg'}">${fmt(fc.rows[11].cum)}</b> болох төлөвтэй, жилийн цэвэр ${fc.rows.reduce((a,r)=>a+r.net,0)>=0?'ашиг':'алдагдал'} <b>${sgn(fc.rows.reduce((a,r)=>a+r.net,0))}</b>.</p>
@@ -712,8 +785,8 @@ function rPlan(){
    <details><summary>Сар бүрийн таамаг</summary><div class="scroll"><table><thead><tr><th>Сар</th><th class="r">Орлого</th><th class="r">Зарлага</th><th class="r">Цэвэр</th><th class="r">Хуримтлал</th></tr></thead><tbody>${fc.rows.map(r=>`<tr><td>${MN[+r.m.slice(5)-1]}</td><td class="r num pos">${fmtS(r.inc)}</td><td class="r num neg">${fmtS(r.exp)}</td><td class="r num ${r.net>=0?'pos':'neg'}">${fmtS(r.net)}</td><td class="r num">${fmtS(r.cum)}</td></tr>`).join('')}</tbody></table></div></details>`:'<p class="mut">Таамаглахад дор хаяж нэг бүтэн сарын хуулга хэрэгтэй.</p>'}
   </div><div>
    <h2>Хүслийн жагсаалт</h2>
-   <p class="mut sm" style="margin:0 0 6px">Нөөц сан (${fc?fmtS(fc.buffer):'–'}) хөндөхгүйгээр, ач холбогдлын дарааллаар хэзээ авч болохыг тооцно.</p>
-   ${(fc?fc.plan:W).map(w=>`<div class="wish"><div><b>${esc(w.n)}</b><div class="sm mut">${['','Чухал','Дунд','Хүсэл'][w.pr||2]} · ${fmt(+w.p)}</div></div><span class="chip ${w.when?'s':'r'}">${w.when?MN[+w.when.slice(5)-1]+' '+w.when.slice(0,4):'Энэ жил боломжгүй'}</span><button class="x" data-del="${esc(w.id)}" aria-label="Устгах">×</button></div>`).join('')||'<p class="mut">Хоосон байна.</p>'}
+   <p class="mut sm" style="margin:0 0 6px">Нөөц сан (${fc?fmtS(fc.buffer):'–'}) хөндөхгүйгээр, ач холбогдлын дарааллаар хэзээ авч болохыг тооцно. Шинэ хүслийг 30 хоног хүлээсний дараа авах эсэхээ шийднэ.${S.set.wsave?` <b class="pos">Энэ дүрмээр ${fmt(S.set.wsave)} хэмнэсэн.</b>`:''}</p>
+   ${(fc?fc.plan:W).map(w=>`<div class="wish"><div><b>${esc(w.n)}</b><div class="sm mut">${['','Чухал','Дунд','Хүсэл'][w.pr||2]} · ${fmt(+w.p)}</div>${(()=>{if(!w.at)return'';const dd=Math.floor((D(TODAY)-D(w.at))/864e5);return dd<30?`<div class="sm">⏳ ${30-dd} хоног хүлээнэ. Яаралгүй бодоорой.</div>`:`<div class="sm" style="margin-top:4px">30 хоног боллоо. Одоо ч хэрэгтэй юу?</div><div style="display:flex;gap:6px;margin-top:4px"><button class="btn" style="min-height:34px;padding:4px 12px" data-wbuy="${esc(w.id)}">Авна</button><button class="btn ghost" style="min-height:34px;padding:4px 12px" data-wno="${esc(w.id)}">Хэрэггүй</button></div>`})()}</div><span class="chip ${w.when?'s':'r'}">${w.when?MN[+w.when.slice(5)-1]+' '+w.when.slice(0,4):'Энэ жил боломжгүй'}</span><button class="x" data-del="${esc(w.id)}" aria-label="Устгах">×</button></div>`).join('')||'<p class="mut">Хоосон байна.</p>'}
    <form id="wForm" class="fgrid" style="margin-top:10px"><label class="f">Юу авах вэ<input id="wN" required placeholder="Жишээ: шинэ утас"></label><label class="f">Үнэ, ₮<input id="wP" type="number" inputmode="numeric" required placeholder="2500000"></label><label class="f">Ач холбогдол<select id="wR"><option value="1">Чухал</option><option value="2" selected>Дунд</option><option value="3">Хүсэл</option></select></label><button class="btn" style="align-self:end">Нэмэх</button></form>
   </div></div>
 
@@ -739,6 +812,9 @@ function rPlan(){
    <h2>Тогтмол төлбөрүүд</h2>
    ${(()=>{const rc=recurring();return`<p class="sm" style="margin:0 0 6px">Сар бүр давтагддаг ${rc.length} төлбөр, сард нийт <b class="neg">${fmt(rc.reduce((a,r)=>a+r.a,0))}</b>. Хуулганаас автоматаар илрүүлсэн.</p>`+rc.map(r=>`<div class="wish"><div><b>${esc(r.n)}</b><div class="sm mut">Сар бүрийн ${r.day}-нд · ${esc(r.c)}</div></div><b class="num neg">${fmt(r.a)}</b>${r.id?`<button class="x" data-delrec="${esc(r.id)}" aria-label="Устгах">×</button>`:'<span></span>'}</div>`).join('')})()}
    <form id="rForm" class="fgrid" style="margin-top:10px"><label class="f">Төлбөр<input id="rN" required placeholder="Жишээ: фитнесс"></label><label class="f">Дүн, ₮<input id="rA" type="number" inputmode="numeric" required></label><label class="f">Сарын хэдний өдөр<input id="rD" type="number" min="1" max="31" required value="1"></label><button class="btn ghost" style="align-self:end">Гараар нэмэх</button></form>
+   ${(()=>{const L=subs(),X=S.set.subX||{},on=L.filter(x=>!X[x.k]),off=L.filter(x=>X[x.k]),m=on.reduce((a,x)=>a+x.a,0),sv=off.reduce((a,x)=>a+x.a,0);
+    return`<h2 style="margin-top:22px">Захиалгууд</h2>${L.length?`<p class="sm" style="margin:0 0 6px">Сар бүр гардаг ${on.length} захиалга: сард <b class="neg">${fmt(m)}</b>, жилд <b class="neg">${fmt(m*12)}</b>.${on[0]?` Хамгийн үнэтэй нь ${esc(on[0].n)} (жилд ${fmt(on[0].a*12)}). Сүүлийн сард ашигласан уу? Ашиглаагүй бол цуцлаарай.`:''}${sv?` <b class="pos">Цуцалснаар жилд ${fmt(sv*12)} хэмнэнэ.</b>`:''}</p>
+    ${L.map(x=>`<div class="wish"><div><b style="${X[x.k]?'text-decoration:line-through':''}">${esc(x.n)}</b><div class="sm mut">Сард ${fmt(x.a)} · жилд ${fmt(x.a*12)}${X[x.k]?' · '+X[x.k]+'-нд цуцалсан':''}</div></div>${X[x.k]?`<button class="btn ghost" style="min-height:34px;padding:4px 10px" data-subu="${esc(x.k)}">Буцаах</button>`:`<button class="btn ghost" style="min-height:34px;padding:4px 10px" data-subx="${esc(x.k)}">Цуцалсан</button>`}<span></span></div>`).join('')}`:'<p class="sm mut">Netflix, Spotify, Apple, утас, интернэт гэх мэт сар бүрийн төлбөр хуулгад илэрвэл энд гарна.</p>'}`})()}
   </div><div>
    <h2>Зээлүүд</h2>
    ${S.set.loans.map(L=>{const r=loanPlan(L);return`<div class="wish"><div><b>${esc(L.n)}</b><div class="sm mut">Үлдэгдэл ${fmt(+L.rem)} · сард ${fmt(+L.pay)} · хүү ${+L.rate}%/сар</div></div><span class="chip ${r.ok?'s':'r'}">${r.ok?`${r.n} сарын дараа (${MN[+r.end.slice(5)-1]} ${r.end.slice(0,4)}), хүү ${fmtS(r.int)}`:'Төлөлт хүүгээ даахгүй'}</span><button class="x" data-delloan="${esc(L.id)}" aria-label="Устгах">×</button></div>`}).join('')||'<p class="mut sm">Зээлээ нэмбэл хэзээ дуусах, нийт хэдэн төгрөгийн хүү төлөхийг тооцно.</p>'}
@@ -760,7 +836,11 @@ function rPlan(){
   $('#lForm').onsubmit=e=>{e.preventDefault();S.set.loans.push({id:'l'+Date.now(),n:$('#lN').value.trim(),rem:+$('#lR').value,pay:+$('#lP').value,rate:+$('#lI').value||0});persist([],true);rPlan()};
   $('#v-plan').querySelectorAll('[data-delrec]').forEach(b=>b.onclick=()=>{S.set.recur=S.set.recur.filter(r=>r.id!==b.dataset.delrec);persist([],true);rPlan()});
   $('#v-plan').querySelectorAll('[data-delloan]').forEach(b=>b.onclick=()=>{S.set.loans=S.set.loans.filter(r=>r.id!==b.dataset.delloan);persist([],true);rPlan()});
-  $('#wForm').onsubmit=e=>{e.preventDefault();const n=$('#wN').value.trim(),p=+$('#wP').value;if(!n||!p)return;S.set.wishes.push({id:'w'+Date.now(),n,p,pr:+$('#wR').value});persist([],true);rPlan()};
+  $('#wForm').onsubmit=e=>{e.preventDefault();const n=$('#wN').value.trim(),p=+$('#wP').value;if(!n||!p)return;S.set.wishes.push({id:'w'+Date.now(),n,p,pr:+$('#wR').value,at:TODAY});persist([],true);rPlan()};
+  $('#v-plan').querySelectorAll('[data-wbuy]').forEach(b=>b.onclick=()=>{const w=S.set.wishes.find(x=>x.id===b.dataset.wbuy);if(w){w.done=TODAY;persist([],true);toast('Сайн бодож шийдсэн худалдан авалт!');rPlan()}});
+  $('#v-plan').querySelectorAll('[data-wno]').forEach(b=>b.onclick=()=>{const w=S.set.wishes.find(x=>x.id===b.dataset.wno);if(w){S.set.wsave=(+S.set.wsave||0)+(+w.p||0);S.set.wishes=S.set.wishes.filter(x=>x!==w);persist([],true);toast(fmt(+w.p)+' хэмнэлээ!');rPlan()}});
+  $('#v-plan').querySelectorAll('[data-subx]').forEach(b=>b.onclick=()=>{S.set.subX={...(S.set.subX||{}),[b.dataset.subx]:TODAY};persist([],true);rPlan()});
+  $('#v-plan').querySelectorAll('[data-subu]').forEach(b=>b.onclick=()=>{const x={...(S.set.subX||{})};delete x[b.dataset.subu];S.set.subX=x;persist([],true);rPlan()});
   $('#v-plan').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.set.wishes=S.set.wishes.filter(w=>w.id!==b.dataset.del);persist([],true);rPlan()});
   const fig=$('#fcFig');if(!fig)return;
   const draw=()=>{
@@ -830,7 +910,8 @@ function rImp(){
      <h2 style="margin-top:22px">Миний дүрмүүд</h2>${S.set.rules.length?`<div class="card">${S.set.rules.map((r,i)=>`<div class="wish" style="grid-template-columns:minmax(0,1fr) auto auto"><div><b>"${esc(r.k)}"</b><div class="sm mut">→ ${esc(r.c)}</div></div><span></span><button class="x" data-delrule="${i}" aria-label="Устгах">×</button></div>`).join('')}</div>`:'<p class="sm mut">Гүйлгээний ангиллыг засах эсвэл дээрээс ангилахад дүрэм автоматаар үүснэ.</p>'}`})()}
    <h2 style="margin-top:22px">Орой 22:00-ийн сануулга</h2>
    <p class="sm" style="margin-top:0">Доорх товчийг дарахад iPhone-ын Календарь нээгдэнэ. Тэнд "Add All" дарвал өдөр бүр 22:00-д "Өнөөдрийн хуулгаа оруулаарай" гэсэн мэдэгдэл ирнэ. Мэдэгдэл дээр дарвал аппын холбоос нээгдэнэ.</p>
-   <div class="btns"><a class="btn ghost" style="text-decoration:none;display:inline-flex;align-items:center" href="https://baljka5.github.io/sanhuu-app/reminder.ics" target="_blank" rel="noopener">22:00-ийн сануулга нэмэх</a></div>
+   <div class="btns"><a class="btn ghost" style="text-decoration:none;display:inline-flex;align-items:center" href="https://baljka5.github.io/sanhuu-app/reminder.ics" target="_blank" rel="noopener">22:00-ийн сануулга нэмэх</a><a class="btn ghost" style="text-decoration:none;display:inline-flex;align-items:center" href="https://baljka5.github.io/sanhuu-app/weekly.ics" target="_blank" rel="noopener">Ням гарагийн 20:00 дүгнэлт</a></div>
+   ${S.tx.some(t=>t.fc)?`<h2 style="margin-top:22px">Валютын ханш</h2><p class="sm" style="margin-top:0">Валютын дансны гүйлгээг энэ ханшаар төгрөгт шилжүүлнэ. Ханш өөрчлөгдвөл засаад "Дахин тооцох" дарна.</p><div class="fgrid">${[...new Set(S.tx.filter(t=>t.fc).map(t=>t.fc))].map(c=>`<label class="f">1 ${c} = ? ₮<input type="number" step="0.01" data-fx="${c}" value="${S.set.fx[c]||''}"></label>`).join('')}</div><div class="btns"><button class="btn ghost" id="refx">Дахин тооцох</button></div>`:''}
    <h2 style="margin-top:22px">PIN код</h2>
    <p class="sm" style="margin-top:0">${getPin()?'Энэ төхөөрөмж дээр аппыг нээхэд PIN код асууна.':'Аппыг нээхэд 4 оронтой код асуудаг болгох (зөвхөн энэ төхөөрөмж дээр).'}</p>
    <div class="btns">${getPin()?'<button class="btn ghost" id="pinOff">PIN унтраах</button><button class="btn ghost" id="pinNow">Одоо түгжих</button>':'<button class="btn ghost" id="pinOn">PIN тавих</button>'}</div>
@@ -847,6 +928,8 @@ function rImp(){
   $('#pinOn')&&($('#pinOn').onclick=()=>pinPad('Шинэ PIN код оруул',async a=>{pinPad('PIN кодоо давтана уу',async b=>{if(a!==b){toast('Таарсангүй');return closeSheet()}setPin(await hp(a));closeSheet();toast('PIN тавигдлаа');rImp()})}));
   $('#bioBox')&&bioAvail().then(ok=>{const b=$('#bioBox');if(!ok||!b)return;b.innerHTML=getBio()?'<button class="btn ghost" id="bioOff">Face ID унтраах</button>':'<button class="btn ghost" id="bioOn">Face ID асаах</button><span class="sm mut" style="align-self:center">PIN-ний оронд царайгаар нээнэ</span>';$('#bioOn')&&($('#bioOn').onclick=async()=>{await bioOn();rImp()});$('#bioOff')&&($('#bioOff').onclick=()=>{setBio('');toast('Face ID унтарлаа');rImp()})});
   $('#xl').onclick=exportXlsx;
+  $('#v-imp').querySelectorAll('[data-fx]').forEach(i=>i.onchange=()=>{const v=+i.value;if(v>0){S.set.fx={...S.set.fx,[i.dataset.fx]:v};persist([],true)}});
+  $('#refx')&&($('#refx').onclick=()=>{refx();toast('Валютын гүйлгээг шинэ ханшаар тооцлоо');render()});
   $('#pinOff')&&($('#pinOff').onclick=()=>pinPad('Одоогийн PIN',async a=>{if(await hp(a)===getPin()){setPin('');setBio('');closeSheet();toast('PIN унтарлаа');rImp()}else toast('Буруу код')}));
   $('#pinNow')&&($('#pinNow').onclick=lock);
   $('#v-imp').querySelectorAll('[data-delac]').forEach(b=>b.onclick=()=>{if(b.dataset.c){const a=b.dataset.delac;const ms=new Set(S.tx.filter(t=>t.ac===a).map(t=>t.d.slice(0,7)));S.tx=S.tx.filter(t=>t.ac!==a);persist([...ms]);render()}else{b.dataset.c=1;b.textContent='✓';b.title='Дахин дарж устгана';toast('Дахин дарж энэ дансны бүх гүйлгээг устгана')}});
@@ -876,8 +959,9 @@ async function nextFile(){
       let open=null;for(const r of rows.slice(0,mp.hr)){const i=r.findIndex(x=>/эхний үлдэгдэл|opening balance|beginning balance/i.test(String(x)));if(i>=0){const v=r.slice(i+1).map(parseNum).find(x=>!isNaN(x));if(v!=null)open=v}}
       let me=null;for(const r of rows.slice(0,mp.hr)){const i=r.findIndex(x=>/харилцагчийн нэр|эзэмшигчийн нэр|account (holder|name)|customer name/i.test(String(x)));if(i>=0){const v=r.slice(i+1).map(String).find(x=>/\p{L}{2,}/u.test(x));if(v)me=v.toLowerCase().split(/\s+/).filter(w=>w.length>2).slice(0,2)}}
       if(me&&me.length===2)S.set.me=me;
-      imp={f:f.name,rows,mp,sig,open,ac:saved?.ac||((ibank||(bank?bank[1]:'Банк'))+(acct?' ·'+acct[1].slice(-4):''))};
-      if(saved){const l=rowsToTx(rows,mp,imp.ac);if(l.length){doImport(l,!!queue.length);continue}}
+      const hd=rows.slice(0,Math.max(15,mp.hr+1)).flat().map(String).join(' ');let cur=saved?.cur||'MNT';if(!saved){const cm=hd.match(/\b(USD|EUR|CNY|RUB|KRW|JPY)\b|ам\.?\s?доллар|евро|юань/i);if(cm&&!/\bMNT\b|төгрөг/i.test(hd))cur=({'ам':'USD','ев':'EUR','юа':'CNY'})[cm[0].slice(0,2).toLowerCase()]||cm[0].toUpperCase()}
+      imp={cur,f:f.name,rows,mp,sig,open,ac:saved?.ac||((ibank||(bank?bank[1]:'Банк'))+(acct?' ·'+acct[1].slice(-4):''))};
+      if(saved){const l=fxConv(rowsToTx(rows,mp,imp.ac));if(l.length){doImport(l,!!queue.length);continue}}
       S.view='imp';render();return;
     }catch(e){toast(f.name+': уншиж чадсангүй')}
   }
@@ -907,6 +991,9 @@ async function pdfRows(buf){
   }
   return out;
 }
+function fxConv(list){if(!imp||imp.cur==='MNT')return list;const r=+S.set.fx[imp.cur]||0;if(!r){toast(imp.cur+'-ийн ханшаа оруулна уу');return[]}
+  for(const t of list){t.fc=imp.cur;t.fa=t.a;t.a=Math.round(t.a*r);if(t.b!=null){t.fb=t.b;t.b=Math.round(t.b*r)}}if(imp.open!=null&&!imp.openC){imp.open=imp.open*r;imp.openC=1}return list}
+function refx(){const ms=new Set();for(const t of S.tx){if(!t.fc)continue;const r=+S.set.fx[t.fc];if(!r)continue;t.a=Math.round(t.fa*r);if(t.fb!=null)t.b=Math.round(t.fb*r);ms.add(t.d.slice(0,7))}persist([...ms],true);return ms.size}
 function showMap(){
   const {rows,mp}=imp,h=(rows[mp.hr]||[]).map(String);
   const cols=h.map((x,i)=>`<option value="${i}">${String.fromCharCode(65+(i%26))}: ${esc(x.slice(0,28))}</option>`).join('');
@@ -916,6 +1003,8 @@ function showMap(){
    <p class="sm" style="margin-top:0">${queue.length?`<b>Дараа нь ${queue.length} файл хүлээж байна.</b> `:''}Баганыг автоматаар таньсан. Буруу бол засаад, доорх урьдчилсан харагдацаар шалга.</p>
    <div class="fgrid">
     <label class="f">Дансны нэр<input id="mAc" value="${esc(imp.ac)}"></label>
+    <label class="f">Дансны валют<select id="mCur">${['MNT','USD','EUR','CNY','RUB','KRW','JPY'].map(c=>`<option${c===imp.cur?' selected':''}>${c}</option>`).join('')}</select></label>
+    ${imp.cur!=='MNT'?`<label class="f">1 ${imp.cur} = ? ₮<input id="mFx" type="number" step="0.01" value="${S.set.fx[imp.cur]||''}"></label>`:''}
     <label class="f">Толгой мөр (дугаар)<input type="number" id="mHr" value="${mp.hr+1}"></label>
     ${Object.keys(FL).map(k=>`<label class="f">${FL[k]}<select data-k="${k}"><option value="-1">— байхгүй —</option>${cols}</select></label>`).join('')}
    </div>
@@ -924,12 +1013,14 @@ function showMap(){
    <div class="btns"><button class="btn" id="mGo" ${prev.length?'':'disabled'}>${prev.length} гүйлгээ оруулах</button><button class="btn ghost" id="mX">Болих</button></div></div>`;
   $('#mapBox').querySelectorAll('[data-k]').forEach(s=>{s.value=mp[s.dataset.k];s.onchange=()=>{mp[s.dataset.k]=+s.value;showMap()}});
   $('#mHr').onchange=e=>{const n=Math.max(1,+e.target.value)-1;Object.assign(mp,guess(rows.slice(0,n).map(()=>[]).concat(rows.slice(n))),{hr:n});showMap()};
-  $('#mAc').onchange=e=>{imp.ac=e.target.value.trim()||imp.ac;showMap()};
+  $('#mAc').onchange=e=>{imp.ac=e.target.value.trim()||imp.ac};
   $('#mX').onclick=()=>{imp=null;rImp();if(queue.length)nextFile()};
-  $('#mGo').onclick=()=>doImport(prev);
+  $('#mCur').onchange=e=>{imp.cur=e.target.value;showMap()};
+  $('#mFx')&&($('#mFx').onchange=e=>{const v=+e.target.value;if(v>0)S.set.fx={...S.set.fx,[imp.cur]:v}});
+  $('#mGo').onclick=()=>{imp.ac=$('#mAc').value.trim()||imp.ac;const l=fxConv(rowsToTx(rows,mp,imp.ac));if(l.length)doImport(l)};
 }
 const acId=a=>{const m=String(a||'').match(/(\d{4})\s*$/);return m?m[1]:String(a||'')};
-const dkey=t=>[acId(t.ac),t.d,Math.round(t.a)].join('|');
+const dkey=t=>[acId(t.ac),t.d,t.fc?'f'+Math.round(t.fa*100):Math.round(t.a)].join('|');
 function dedupeAll(){
   const g={};for(const t of S.tx)(g[dkey(t)]||(g[dkey(t)]=[])).push(t);
   const drop=new Set();
@@ -943,11 +1034,12 @@ function doImport(list,more){
   const have=new Set(occ(S.tx));const keys=occ(list);let n=0,dup=0;const touched=new Set();let i=Date.now();
   const bt='b'+Date.now();
   for(const [j,t] of list.entries()){if(have.has(keys[j])){dup++;continue}t.bt=bt;t.id='t'+(i++)+Math.random().toString(36).slice(2,6);t.i=i;t.c=categorize(t);S.tx.push(t);touched.add(t.d.slice(0,7));n++}
+  const md=matchDebts(list.filter(t=>t.id));if(md)S.impLog=(S.impLog||[]).concat(md+' өглөг/авлага хаагдлаа');
   // own-account transfers: equal and opposite amounts in two different accounts within a day
   const neg=S.tx.filter(t=>t.a<0&&!t.uc&&CT[t.c]!=='x');
   for(const t of neg){const m=S.tx.find(u=>u.a===-t.a&&u.ac!==t.ac&&!u.uc&&CT[u.c]!=='x'&&Math.abs(D(u.d)-D(t.d))<=864e5);if(m){t.c=m.c='Өөрийн данс хооронд';touched.add(t.d.slice(0,7));touched.add(m.d.slice(0,7))}}
   if(imp.open!=null&&list.length&&imp.mp.b<0){const first=list.reduce((a,t)=>t.d<a?t.d:a,list[0].d);if(!S.tx.some(t=>t.ac===imp.ac&&t.d<first))S.set.start[imp.ac]=imp.open}
-  sortTx(S.tx);S.set.maps[imp.sig]={...imp.mp,ac:imp.ac};
+  sortTx(S.tx);S.set.maps[imp.sig]={...imp.mp,ac:imp.ac,cur:imp.cur};
   persist([...touched],true);const fname=imp.f;imp=null;S.month=null;
   const dd=dedupeAll();if(dd)dup+=dd;
   const tf=allowTomorrow();
@@ -967,15 +1059,22 @@ function chStatus(c){
 }
 function netWorth(){
   const bank=balanceAt(TODAY),A=S.set.assets.filter(a=>a.k==='a').reduce((s,a)=>s+(+a.v||0),0),Lm=S.set.assets.filter(a=>a.k==='l').reduce((s,a)=>s+(+a.v||0),0),loans=S.set.loans.reduce((s,l)=>s+(+l.rem||0),0);
-  return{bank,A,L:Lm+loans,loans,net:bank+A-Lm-loans};
+  const rc=debtsOpen('r'),py=debtsOpen('p');
+  return{bank,A:A+rc,L:Lm+loans+py,loans,rc,py,net:bank+A+rc-Lm-loans-py};
 }
 function rGoal(){
   const av=monthlyAvg(6),nw=netWorth(),cm=TODAY.slice(0,7);
   if(!isDemo()&&(S.tx.length||S.set.assets.length)&&S.set.nw[cm]!==Math.round(nw.net)){S.set.nw[cm]=Math.round(nw.net);persist([],true)}
+  const HS=health();if(HS&&!isDemo()&&(S.set.hs||{})[cm]!==HS.score){S.set.hs={...(S.set.hs||{}),[cm]:HS.score};persist([],true)}
+  const hh=Object.entries(S.set.hs||{}).sort().slice(-12),DB=S.set.debts||[];
   const hist=Object.entries(S.set.nw).sort().slice(-12);
   const buf=av?Math.round(av.exp*S.set.buffer/1000)*1000:0;
   const G=S.set.goals,CH=S.set.ch;
   $('#v-goal').innerHTML=`
+  ${HS?(()=>{const sc=HS.score,colr=sc>=75?'var(--sl)':sc>=50?'var(--ink)':'var(--red)',low=HS.parts.slice().sort((a,b)=>a[1]-b[1])[0];return`<div class="panel" style="margin-bottom:24px"><h2>Санхүүгийн эрүүл мэнд</h2><div class="score"><svg class="ring" viewBox="0 0 88 88"><circle cx="44" cy="44" r="38" fill="none" stroke="var(--rule)" stroke-width="8"/><circle cx="44" cy="44" r="38" fill="none" stroke="${colr}" stroke-width="8" stroke-dasharray="${2.387*sc} 239" transform="rotate(-90 44 44)"/><text x="44" y="51" text-anchor="middle" style="font:700 22px Inter;fill:var(--ink);stroke:none">${sc}</text></svg>
+   <div class="sm"><b>${sc>=75?'Эрүүл':sc>=50?'Дунд зэрэг':'Эрсдэлтэй'}</b>${hh.length>1?`<br>Өмнөх сараас ${sc-hh.at(-2)[1]>=0?'+':''}${sc-hh.at(-2)[1]} оноо`:''}<br>Сайжруулах: ${low[3]}</div></div>
+   <div class="rows" style="margin-top:12px">${HS.parts.map(x=>`<div><div class="bar" style="grid-template-columns:minmax(0,8.5em) minmax(0,1fr) auto"><span>${x[0]}</span><span class="track"><i class="${x[1]>=15?'ok':''}" style="width:${x[1]/25*100}%"></i></span><span class="num sm">${Math.round(x[1])}/25</span></div><div class="sm mut">${x[2]}</div></div>`).join('')}</div>
+   ${hh.length>1?`<div style="display:flex;align-items:flex-end;gap:4px;height:50px;margin-top:10px">${hh.map(([m,v])=>`<div title="${m}: ${v}" style="flex:1;height:${Math.max(4,v)}%;background:${v>=75?'var(--sl)':v>=50?'var(--ink)':'var(--red)'};border-radius:3px"></div>`).join('')}</div>`:''}</div>`})():''}
   <div class="grid2"><div>
    <h2>Хадгаламжийн зорилго</h2>
    ${G.map(g=>{const pct=Math.min(100,(+g.saved||0)/g.target*100),ml=g.date?Math.max(1,(+g.date.slice(0,4)-+cm.slice(0,4))*12+(+g.date.slice(5,7)-+cm.slice(5,7))):0,need=ml?Math.max(0,(g.target-(+g.saved||0))/ml):0;
@@ -993,6 +1092,11 @@ function rGoal(){
    ${nw.loans?`<div class="wish"><div><b>Зээлүүд</b><div class="sm mut">Төлөвлөгөө хэсгээс</div></div><b class="num neg">${fmt(nw.loans)}</b><span></span></div>`:''}
    <form id="aForm" class="fgrid" style="margin-top:10px"><label class="f">Нэр<input id="aN" required placeholder="Машин, байр, бэлэн мөнгө, өр…"></label><label class="f">Үнэлгээ, ₮<input id="aV" type="number" inputmode="numeric" required></label><label class="f">Төрөл<select id="aK"><option value="a">Хөрөнгө</option><option value="l">Өр</option></select></label><button class="btn ghost" style="align-self:end">Нэмэх</button></form>
   </div></div>
+  <h2 style="margin-top:24px">Өглөг, авлага</h2>
+  <p class="sm" style="margin:0 0 6px">Надад өртэй: <b class="pos">${fmt(nw.rc)}</b> · Би өртэй: <b class="neg">${fmt(nw.py)}</b>. Гүйлгээн дээр дараад "Зээлдүүлсэн" товчоор нэмж болно. Тухайн хүнээс мөнгө орж ирэхэд хуулгаас автоматаар хаана.</p>
+  ${DB.filter(x=>!x.done).map(x=>{const rem=x.a-(x.got||0);return`<div class="wish" style="grid-template-columns:minmax(0,1fr) auto auto"><div><input data-dn="${esc(x.id)}" value="${esc(x.n)}" style="min-height:34px;padding:4px 8px;font-weight:600"><div class="sm mut" style="margin-top:3px">${x.k==='r'?'Надад өртэй':'Би өртэй'} · ${x.d} · үлдсэн <b class="num ${x.k==='r'?'pos':'neg'}">${fmt(rem)}</b>${x.got?' / '+fmt(x.a):''}</div></div><button class="btn ghost" style="min-height:34px;padding:4px 10px" data-dok="${esc(x.id)}">Төлөгдсөн</button><button class="x" data-ddel="${esc(x.id)}" aria-label="Устгах">×</button></div>`}).join('')||'<p class="sm mut">Одоогоор өглөг, авлага алга.</p>'}
+  ${DB.filter(x=>x.done).length?`<details><summary class="sm">Хаагдсан (${DB.filter(x=>x.done).length})</summary>${DB.filter(x=>x.done).map(x=>`<div class="sm" style="padding:4px 0">${esc(x.n)}: ${fmt(x.a)} · ${x.done}-нд хаагдсан</div>`).join('')}</details>`:''}
+  <form id="dForm" class="fgrid" style="margin-top:10px"><label class="f">Хэн<input id="dN" required placeholder="Нэр"></label><label class="f">Дүн, ₮<input id="dA" type="number" inputmode="numeric" required></label><label class="f">Төрөл<select id="dK"><option value="r">Надад өртэй</option><option value="p">Би өртэй</option></select></label><button class="btn ghost" style="align-self:end">Нэмэх</button></form>
   <h2 style="margin-top:24px">Сахилгын сорилт</h2>
   ${CH.map(c=>{const st=chStatus(c);return`<div class="wish" style="grid-template-columns:minmax(0,1fr) auto auto"><div><b>${esc(c.cat==='all'?'Нийт зарлага':c.cat)}: ${c.days} хоногт ${c.max?fmt(c.max)+'-өөс хэтрүүлэхгүй':'0₮'}</b>
    <div class="sm mut">${c.start} – ${st.end} · ${st.day}/${c.days} өдөр · зарцуулсан <span class="${st.ok?'pos':'neg'}">${fmt(st.spent)}</span> · зарлагагүй ${st.streak} өдөр дараалан</div>
@@ -1006,6 +1110,10 @@ function rGoal(){
   V.querySelectorAll('[data-delg]').forEach(b=>b.onclick=()=>{S.set.goals=S.set.goals.filter(x=>x.id!==b.dataset.delg);save()});
   $('#aForm').onsubmit=e=>{e.preventDefault();S.set.assets.push({id:'a'+Date.now(),n:$('#aN').value.trim(),v:+$('#aV').value,k:$('#aK').value});save()};
   V.querySelectorAll('[data-dela]').forEach(b=>b.onclick=()=>{S.set.assets=S.set.assets.filter(x=>x.id!==b.dataset.dela);save()});
+  $('#dForm').onsubmit=e=>{e.preventDefault();S.set.debts=(S.set.debts||[]).concat({id:'d'+Date.now(),n:$('#dN').value.trim(),a:+$('#dA').value,got:0,k:$('#dK').value,d:TODAY});save()};
+  V.querySelectorAll('[data-dn]').forEach(i=>i.onchange=()=>{const x=S.set.debts.find(y=>y.id===i.dataset.dn);if(x){x.n=i.value.trim()||x.n;persist([],true)}});
+  V.querySelectorAll('[data-dok]').forEach(b=>b.onclick=()=>{const x=S.set.debts.find(y=>y.id===b.dataset.dok);if(x){x.got=x.a;x.done=TODAY;save()}});
+  V.querySelectorAll('[data-ddel]').forEach(b=>b.onclick=()=>{S.set.debts=S.set.debts.filter(y=>y.id!==b.dataset.ddel);save()});
   const addCh=(cat,days,max)=>{S.set.ch.unshift({id:'c'+Date.now(),cat,days:+days||7,max:+max||0,start:TODAY});save();toast('Сорилт өнөөдрөөс эхэллээ')};
   V.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{const [c,d,m]=b.dataset.preset.split('|');addCh(c,d,m)});
   $('#cForm').onsubmit=e=>{e.preventDefault();addCh($('#cC').value,$('#cD').value,$('#cM').value)};
@@ -1072,7 +1180,7 @@ async function saveFile(fn,data,type){try{
   const dl=await window.claude.use('downloads');if(!dl)throw 0;await dl.save({filename:fn,data})}catch(e){toast('Татаж чадсангүй'+(e?.code==='declined'?' (цуцлагдсан)':''))}}
 function exportXlsx(){
   if(!window.XLSX){toast('Excel сан ачаалагдаагүй байна');return}const L=S.tx;if(!L.length){toast('Гүйлгээ алга байна');return}
-  const tx=[['Огноо','Дүн','Утга','Данс','Ангилал','Тэмдэглэл','Хуваалт','Үлдэгдэл']];for(const t of L)tx.push([t.d,t.a,t.t||'',t.ac||'',t.c,t.n||'',(t.sp||[]).map(p=>p.c+': '+p.a).join('; '),t.b??'']);
+  const tx=[['Огноо','Дүн','Утга','Данс','Ангилал','Тэмдэглэл','Хуваалт','Үлдэгдэл','Валютаар','Валют']];for(const t of L)tx.push([t.d,t.a,t.t||'',t.ac||'',t.c,t.n||'',(t.sp||[]).map(p=>p.c+': '+p.a).join('; '),t.b??'',t.fa??'',t.fc||'']);
   const ms=[...new Set(L.map(t=>t.d.slice(0,7)))].sort(),mo=[['Сар','Орлого','Зарлага','Ашиг/алдагдал','Хадгалсан %']],bcs=[];
   for(const m of ms){const l=L.filter(t=>t.d.startsWith(m)),x=sum(l);bcs.push(byCat(l));mo.push([m,Math.round(x.inc),Math.round(x.exp),Math.round(x.net),x.inc?Math.round(x.net/x.inc*100):''])}
   const cat=[['Ангилал',...ms]];for(const c of OUTC){const r=[c,...bcs.map(b=>Math.round(b[c]||0))];if(r.slice(1).some(v=>v))cat.push(r)}

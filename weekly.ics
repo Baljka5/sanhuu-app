@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Sanhuu//Reminder//MN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:sanhuu-weekly-summary@baljka5.github.io
+DTSTAMP:20261202T150000Z
+DTSTART:20261206T120000Z
+DTEND:20261206T121000Z
+RRULE:FREQ=WEEKLY;BYDAY=SU
+SUMMARY:Санхүү: 7 хоногийн дүгнэлтээ хараарай
+DESCRIPTION:Энэ долоо хоногийн хуулгаа оруулаад Тойм дээрх 7 хоногийн дүгнэлтээ хараарай. https://baljka5.github.io/sanhuu-app/
+URL:https://baljka5.github.io/sanhuu-app/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:7 хоногийн дүгнэлтээ хараарай
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
