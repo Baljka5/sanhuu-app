@@ -19,6 +19,11 @@ html,body{background:var(--bg)}
 body{color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin:0;height:100%;overflow:hidden;display:flex;flex-direction:column;touch-action:manipulation}
 #scr{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 button,a,label,input,select{touch-action:manipulation}
+input,select{max-width:100%;min-width:0;display:block;box-sizing:border-box}
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;text-align:left;line-height:24px}
+input::-webkit-date-and-time-value{text-align:left}
+label.f{min-width:0;max-width:100%}
+.fgrid>*,.filters>*{min-width:0}
 button,input,select{font:inherit;color:inherit}
 .wrap{max-width:1100px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 header.top{border-bottom:1px solid var(--rule);padding-block:14px 12px;background:var(--bg)}
@@ -112,7 +117,7 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0}
 
 <div id="scr">
 <header class="top"><div class="wrap">
-  <div class="brand"><span class="tab-red">Санхүү</span><span class="chip">v6</span><span class="mut sm" id="syncState">Ачаалж байна…</span></div>
+  <div class="brand"><span class="tab-red">Санхүү</span><span class="chip">v7</span><span class="mut sm" id="syncState">Ачаалж байна…</span></div>
   <h1 id="vtitle">Миний санхүүгийн дэвтэр</h1>
   <div id="demoBar"></div>
 </div></header>
@@ -321,7 +326,7 @@ function recurring(){
   const out=[];
   for(const [k,l] of Object.entries(g)){const ms=new Set(l.map(t=>t.d.slice(0,7)));if(ms.size<3||l.length>ms.size*1.5)continue;
     const amt=med(l.map(t=>-t.a)),day=med(l.map(t=>+t.d.slice(8)));if(amt<5000)continue;
-    out.push({k,n:l.at(-1).t,a:amt,day,c:l.at(-1).c,auto:1})}
+    out.push({k,n:l.at(-1).t.replace(/\d{5,}|\*{2,}\d*|^[^:]*:/g,' ').replace(/^[\s,:]*(qpay|QPAY)\s*,?\s*/,'').replace(/\s+/g,' ').trim().slice(0,40)||l.at(-1).t,a:amt,day,c:l.at(-1).c,auto:1})}
   for(const r of S.set.recur)out.push({k:'u'+r.id,id:r.id,n:r.n,a:+r.a,day:+r.day,c:'Гараар'});
   return out.sort((a,b)=>a.day-b.day);
 }
@@ -525,8 +530,9 @@ function dayView(sel,head,bind){
   $(sel).innerHTML=`${head}
    <div class="grid2" style="margin-top:12px"><div>
     <div class="mnav"><button class="ibtn" id="dPrev" aria-label="Өмнөх өдөр">‹</button><b>${d.slice(0,4)}.${d.slice(5,7)}.${d.slice(8)} ${WD[D(d).getUTCDay()]}</b><button class="ibtn" id="dNext" aria-label="Дараах өдөр">›</button></div>
-    ${fut?fcCard(d):`<div class="kpis" style="margin-top:4px"><div class="kpi"><div class="mut sm">Орлого</div><div class="v num pos">${fmt(s.inc)}</div></div><div class="kpi"><div class="mut sm">Зарлага</div><div class="v num neg">${fmt(s.exp)}</div></div><div class="kpi"><div class="mut sm">Өдрийн эцсийн үлдэгдэл</div><div class="v num">${fmt(balanceAt(d))}</div></div><div class="kpi"><div class="mut sm">Сарын өдрийн дундажтай харьцуулбал</div><div class="v num ${(dm[d]||0)>avg?'neg':'pos'}">${avg?((dm[d]||0)>avg?'+':'')+Math.round(((dm[d]||0)/avg-1)*100)+'%':'–'}</div></div></div>`}
-    ${!fut&&d===ld?`<div style="margin-top:12px">${fcCard(addDays(d,1))}</div>`:''}
+    ${!fut&&d===ld?`<div style="margin-top:4px">${fcCard(addDays(d,1))}</div><h2 style="margin:20px 0 0">${d===TODAY?'Өнөөдрийн':d.slice(5).replace('-','.')+'-ны'} тойм</h2>`:''}
+    ${fut?fcCard(d):`<div class="kpis" style="margin-top:8px"><div class="kpi"><div class="mut sm">Орлого</div><div class="v num pos">${fmt(s.inc)}</div></div><div class="kpi"><div class="mut sm">Зарлага</div><div class="v num neg">${fmt(s.exp)}</div></div><div class="kpi"><div class="mut sm">Өдрийн эцсийн үлдэгдэл</div><div class="v num">${fmt(balanceAt(d))}</div></div><div class="kpi"><div class="mut sm">Сарын өдрийн дундажтай харьцуулбал</div><div class="v num ${(dm[d]||0)>avg?'neg':'pos'}">${avg?((dm[d]||0)>avg?'+':'')+Math.round(((dm[d]||0)/avg-1)*100)+'%':'–'}</div></div></div>`}
+    ${(()=>{const bc=byCat(l),e=Object.entries(bc).sort((a,b)=>b[1]-a[1]),mx=e[0]?.[1]||1;return e.length?`<div class="rows" style="margin-top:12px">${e.map(([c,v])=>`<div class="bar"><span>${esc(c)}</span><span class="track"><i style="width:${v/mx*100}%;background:${CC[c]||'var(--red)'}"></i></span><span class="num sm">${fmtS(v)}</span></div>`).join('')}</div>`:''})()}
     ${l.length?`<div class="card">${l.slice().reverse().map(txRow).join('')}</div>`:fut?'':'<p class="mut">Энэ өдөр гүйлгээ алга. Зардалгүй өдөр!</p>'}
    </div><div>
     <h3 style="margin:6px 0 0">${mLabel(m)}: өдөр бүрийн зарлага</h3>
