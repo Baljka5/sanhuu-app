@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Sanhuu//Reminder//MN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:sanhuu-daily-import@baljka5.github.io
+DTSTAMP:20261202T150000Z
+DTSTART:20261203T140000Z
+DTEND:20261203T141000Z
+RRULE:FREQ=DAILY
+SUMMARY:Санхүү: өнөөдрийн хуулгаа оруулаарай
+DESCRIPTION:Банкны аппаас өнөөдрийн хуулгаа Excel-ээр татаад Санхүү апп руу оруулна. Маргааш зарцуулж болох дүнгээ харна. https://baljka5.github.io/sanhuu-app/
+URL:https://baljka5.github.io/sanhuu-app/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Өнөөдрийн хуулгаа оруулаарай
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

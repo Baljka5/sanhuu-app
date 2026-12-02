@@ -117,7 +117,7 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0}
 
 <div id="scr">
 <header class="top"><div class="wrap">
-  <div class="brand"><span class="tab-red">Санхүү</span><span class="chip">v8</span><span class="mut sm" id="syncState">Ачаалж байна…</span></div>
+  <div class="brand"><span class="tab-red">Санхүү</span><span class="chip">v9</span><span class="mut sm" id="syncState">Ачаалж байна…</span></div>
   <h1 id="vtitle">Миний санхүүгийн дэвтэр</h1>
   <div id="demoBar"></div>
 </div></header>
@@ -369,7 +369,8 @@ const TITLES={home:'Миний санхүүгийн дэвтэр',tx:'Гүйлг
 function render(){
   $('#syncState').textContent=S.mode==='cloud'?'Таны бүртгэлд нууцаар хадгалагдаж, утас, компьютер хооронд синк болно':S.mode==='local'?'Зөвхөн энэ төхөөрөмжид хадгалагдана':'Ачаалж байна…';
   $('#vtitle').textContent=TITLES[S.view];document.documentElement.dataset.v=S.view;
-  $('#demoBar').innerHTML=isDemo()?`<div class="banner"><span>Одоо <b>жишээ өгөгдөл</b> харуулж байна. Өөрийн хуулгаа оруулахад алга болно.</span><button class="btn" data-go="imp">Хуулга оруулах</button></div>`:'';
+  const late=nowD.getHours()>=21&&!isDemo()&&lastDate()<TODAY;
+  $('#demoBar').innerHTML=late?`<div class="banner" style="border-radius:14px;background:var(--slbg)"><span><b>Өнөөдрийн хуулгаа оруулаагүй байна.</b> Оруулбал маргааш зарцуулж болох дүнгээ харна.</span><button class="btn" data-go="imp">Хуулга оруулах</button></div>`:isDemo()?`<div class="banner"><span>Одоо <b>жишээ өгөгдөл</b> харуулж байна. Өөрийн хуулгаа оруулахад алга болно.</span><button class="btn" data-go="imp">Хуулга оруулах</button></div>`:'';
   for(const v of ['home','tx','rep','plan','goal','imp'])$('#v-'+v).hidden=v!==S.view;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   if(!S.month||!months().includes(S.month))S.month=lastDate().slice(0,7);
@@ -758,6 +759,9 @@ function rImp(){
      const e=Object.entries(g).sort((a,b)=>b[1].v-a[1].v).slice(0,15);
      return`<h2 style="margin-top:22px">Ангилаагүй гүйлгээ</h2>${e.length?`<p class="sm mut" style="margin:0 0 6px">Ангилал сонгоход ижил утгатай бүх гүйлгээ, цаашид орох гүйлгээ ч мөн ангилагдана.</p><div class="card">${e.map(([k,o])=>`<div class="tx" style="cursor:default;grid-template-columns:minmax(0,1fr) minmax(0,9.5em)"><span class="d" style="grid-column:1">${esc(k)}</span><span class="m" style="grid-column:1">${o.n} удаа · ${fmt(o.v)}</span><select data-qc="${esc(k)}" style="grid-row:1/3;grid-column:2;min-height:38px;font-size:14px;padding:6px 8px"><option value="">Ангилах…</option>${catOpts('',o.pos?'in':'out')}</select></div>`).join('')}</div>`:'<p class="sm mut">Бүх гүйлгээ ангилагдсан байна.</p>'}
      <h2 style="margin-top:22px">Миний дүрмүүд</h2>${S.set.rules.length?`<div class="card">${S.set.rules.map((r,i)=>`<div class="wish" style="grid-template-columns:minmax(0,1fr) auto auto"><div><b>"${esc(r.k)}"</b><div class="sm mut">→ ${esc(r.c)}</div></div><span></span><button class="x" data-delrule="${i}" aria-label="Устгах">×</button></div>`).join('')}</div>`:'<p class="sm mut">Гүйлгээний ангиллыг засах эсвэл дээрээс ангилахад дүрэм автоматаар үүснэ.</p>'}`})()}
+   <h2 style="margin-top:22px">Орой 22:00-ийн сануулга</h2>
+   <p class="sm" style="margin-top:0">Доорх товчийг дарахад iPhone-ын Календарь нээгдэнэ. Тэнд "Add All" дарвал өдөр бүр 22:00-д "Өнөөдрийн хуулгаа оруулаарай" гэсэн мэдэгдэл ирнэ. Мэдэгдэл дээр дарвал аппын холбоос нээгдэнэ.</p>
+   <div class="btns"><a class="btn ghost" style="text-decoration:none;display:inline-flex;align-items:center" href="https://baljka5.github.io/sanhuu-app/reminder.ics" target="_blank" rel="noopener">22:00-ийн сануулга нэмэх</a></div>
    <h2 style="margin-top:22px">PIN код</h2>
    <p class="sm" style="margin-top:0">${getPin()?'Энэ төхөөрөмж дээр аппыг нээхэд PIN код асууна.':'Аппыг нээхэд 4 оронтой код асуудаг болгох (зөвхөн энэ төхөөрөмж дээр).'}</p>
    <div class="btns">${getPin()?'<button class="btn ghost" id="pinOff">PIN унтраах</button><button class="btn ghost" id="pinNow">Одоо түгжих</button>':'<button class="btn ghost" id="pinOn">PIN тавих</button>'}</div>
