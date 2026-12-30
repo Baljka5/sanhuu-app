@@ -1,4 +1,4 @@
-const C='sanhuu-v12';const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-180.png','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js'];
+const C='sanhuu-v13';const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-180.png','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js'];
 // Only store good responses, so a site outage (404) never replaces the saved app.
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>fetch(u,{cache:'no-store'}).then(r=>{if(r.ok)return c.put(u,r)}).catch(()=>{})))).then(()=>self.skipWaiting()))});
 // Carry over anything the new cache could not fetch before old caches are removed.

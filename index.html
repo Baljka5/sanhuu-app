@@ -117,7 +117,7 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0}
 
 <div id="scr">
 <header class="top"><div class="wrap">
-  <div class="brand"><span class="tab-red">Санхүү</span><span class="chip">v12</span><span class="mut sm" id="syncState">Ачаалж байна…</span></div>
+  <div class="brand"><span class="tab-red">Санхүү</span><span class="chip">v13</span><span class="mut sm" id="syncState">Ачаалж байна…</span></div>
   <h1 id="vtitle">Миний санхүүгийн дэвтэр</h1>
   <div id="demoBar"></div>
 </div></header>
@@ -500,6 +500,36 @@ function savCard(V){
   ${V.sm>=10?`<p class="sm">Жижиг худалдан авалт (20,000₮-өөс бага) ${V.sm} удаа, сард ~${fmt(V.smv)}. Жижиг зардал анзаарагдахгүй хуримтлагддаг тул 7 хоногийн хязгаар тавиарай.</p>`:''}
   <p class="sm mut">Хувь нь тухайн ангиллыг хэдэн хувиар бууруулахыг санал болгож буй хэмжээ.</p>`;
 }
+function simCard(V){
+  const sm=S.set.sim||{},sel=sm.sel||V.it.slice(0,3).map(x=>x.n);
+  return`<div class="panel" style="margin-top:14px" id="simBox"><h3 style="margin-bottom:2px">Өдөр бүр хэмнэвэл юунд хүрэх вэ</h3><p class="sm mut" style="margin:0 0 8px">Хэмнэх зардлаа сонгоно уу. Өдрийн дүнг засаж болно.</p>
+  ${V.it.map((x,i)=>{const dv=Math.round((sm.d?.[x.n]??x.v/30.4)/100)*100;return`<label style="display:grid;grid-template-columns:24px minmax(0,1fr) 7.5em;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)"><input type="checkbox" data-sims="${esc(x.n)}" ${sel.includes(x.n)?'checked':''} style="width:20px;height:20px;min-height:0"><span class="sm"><b>${esc(x.n)}</b></span><input type="number" inputmode="numeric" data-simd="${esc(x.n)}" value="${dv}" style="min-height:36px;padding:4px 8px;text-align:right;font-size:15px"></label>`}).join('')}
+  <label style="display:grid;grid-template-columns:24px minmax(0,1fr) 7.5em;gap:8px;align-items:center;padding:6px 0"><span></span><input id="simXn" value="${esc(sm.xn||'')}" placeholder="Өөр зардал (кофе, тамхи…)" style="min-height:36px;padding:4px 8px;font-size:15px"><input type="number" inputmode="numeric" id="simX" value="${sm.x||''}" placeholder="₮/өдөр" style="min-height:36px;padding:4px 8px;text-align:right;font-size:15px"></label>
+  <div id="simOut"></div></div>`;
+}
+function simCalc(d){
+  const mo=d*30.4,r=.12/12,fv=n=>{let b=0;for(let i=0;i<n;i++)b=b*(1+r)+mo;return b};const out=[];
+  const W=(S.set.wishes||[]).filter(w=>!w.done).sort((a,b)=>(a.pr||2)-(b.pr||2));let acc=0;
+  for(const w of W.slice(0,4)){acc+=+w.p||0;const n=Math.ceil(acc/mo);out.push(['🎁',`${esc(w.n)} (${fmt(+w.p)})`,n<=120?`${n} сарын дараа, ${MN[+addMonths(TODAY.slice(0,7),n).slice(5)-1]} ${addMonths(TODAY.slice(0,7),n).slice(0,4)}`:'10 жилээс удаан'])}
+  for(const g of (S.set.goals||[])){const left=(+g.target||0)-(+g.saved||0);if(left<=0)continue;const n=Math.ceil(left/mo);out.push(['🎯',esc(g.n),`зөвхөн энэ хэмнэлтээр ${n} сарын дараа`])}
+  const av=monthlyAvg(3);if(av){const live=av.exp-(av.cats['Зээл төлөлт']||0),tgt=live*S.set.buffer,have=Math.max(0,balanceAt(TODAY));if(tgt>have){const n=Math.ceil((tgt-have)/mo);out.push(['🛟',`Нөөц сан (${S.set.buffer} сарын зардал, ${fmtS(tgt)})`,`${n} сарын дараа бүрдэнэ`])}}
+  if(S.set.loans.length){const a=payoff(+S.set.extra||0),b=payoff((+S.set.extra||0)+mo);if(a.ok&&b.ok)out.push(['🏦','Хэмнэлтээ зээлд нэмж төлвөл',`бүх зээл ${Math.max(0,a.n-b.n)} сараар эрт хаагдаж, ${fmt(Math.max(0,a.int-b.int))} хүү хэмнэнэ`])}
+  else{const V=savings();if(V&&V.lin>0)out.push(['🏦','Зээлийн эргэлт',`сард ${fmt(mo)}-өөр шинэ зээл бага авч чадна. Зээлүүдээ Төсөв хэсэгт нэмбэл хэдэн сараар эрт хаахыг тооцно`])}
+  return{mo,y:mo*12,y12:fv(12),y36:fv(36),out};
+}
+function simDraw(){
+  const box=$('#simBox');if(!box)return;const sm=S.set.sim||(S.set.sim={});
+  const sel=[...box.querySelectorAll('[data-sims]')].filter(c=>c.checked).map(c=>c.dataset.sims);
+  const dd={};box.querySelectorAll('[data-simd]').forEach(i=>dd[i.dataset.simd]=+i.value||0);
+  sm.sel=sel;sm.d=dd;sm.x=+$('#simX').value||0;sm.xn=$('#simXn').value.trim();
+  const d=sel.reduce((a,n)=>a+(dd[n]||0),0)+sm.x;
+  if(!d){$('#simOut').innerHTML='<p class="sm mut">Дор хаяж нэг зардал сонгоно уу.</p>';return}
+  const C=simCalc(d);
+  $('#simOut').innerHTML=`<div style="margin-top:12px;padding:12px;border-radius:14px;background:var(--card)"><div class="sm mut">Өдөрт хэмнэх</div><div class="big num pos" style="font-size:clamp(28px,7vw,38px)">${fmt(d)}</div>
+   <div class="kpis" style="margin-top:8px"><div class="kpi"><div class="mut sm">1 сард</div><div class="v num pos">${fmt(C.mo)}</div></div><div class="kpi"><div class="mut sm">6 сард</div><div class="v num pos">${fmt(C.mo*6)}</div></div><div class="kpi"><div class="mut sm">1 жилд</div><div class="v num pos">${fmt(C.y)}</div></div><div class="kpi"><div class="mut sm">3 жилд (хадгаламжид, 12%)</div><div class="v num pos">${fmtS(C.y36)}</div></div></div>
+   <p class="sm" style="margin:8px 0 0">Хэмнэсэн мөнгөө сар бүр жилийн 12%-ийн хүүтэй хадгаламжид хийвэл 1 жилийн дараа <b class="pos">${fmt(C.y12)}</b> болно.</p>
+   ${C.out.length?`<h3 style="margin-top:12px">Энэ хэмнэлтээр</h3>${C.out.map(o=>`<div class="wish" style="grid-template-columns:28px minmax(0,1fr)"><span>${o[0]}</span><div><b>${o[1]}</b><div class="sm">${o[2]}</div></div></div>`).join('')}`:'<p class="sm mut">Хүслийн жагсаалт, зорилго, зээлээ нэмбэл хэзээ хүрэхийг энд харуулна.</p>'}</div>`;
+}
 function cmpCard(m){
   const cur=m===TODAY.slice(0,7),cut=cur?+TODAY.slice(8):31,pm=addMonths(m,-1),ly=addMonths(m,-12),cl=x=>inMonth(x).filter(t=>+t.d.slice(8)<=cut);
   const A=inMonth(m),P=cl(pm),Y=cl(ly),hasY=Y.length>0,ca=byCat(A),cp=byCat(P),cy=byCat(Y),sa=sum(A),sp=sum(P),sy=sum(Y);
@@ -838,7 +868,7 @@ function rPlan(){
   const SP=salaryPlan();if(!isDemo()){let ch=0;for(const w of S.set.wishes)if(!w.at){w.at=TODAY;ch=1}if(ch)persist([],true)}
   $('#v-plan').innerHTML=`
   ${SP?`<div style="margin-bottom:24px;max-width:640px"><h2>Цалингийн хуваарилалт</h2><p class="sm mut" style="margin:0">Цалин орох бүрт тогтмол төлбөр, зээл, хадгаламжийн хувь (${S.set.goal}%), амьжиргаанд хэдийг хуваарилахыг тооцно.</p>${salaryCard(SP)}</div>`:''}
-  ${(()=>{const V=savings();return V?`<div style="margin-bottom:24px;max-width:640px"><h2>Хэмнэлт: хаанаас, хэдийг</h2>${savCard(V)}</div>`:''})()}
+  ${(()=>{const V=savings();return V?`<div style="margin-bottom:24px;max-width:640px"><h2>Хэмнэлт: хаанаас, хэдийг</h2>${savCard(V)}${V.it.length?simCard(V):''}</div>`:''})()}
   ${TX().length?`<div style="margin-bottom:24px;max-width:640px"><h2>Ирэх 30 хоногийн мөнгөн урсгал</h2>${cfCard(cashflow(30))}</div>`:''}
   <div class="grid2"><div>
    <h2>${fc?`${fc.ny} оны таамаг`:'Ирэх жилийн таамаг'}</h2>
@@ -896,6 +926,7 @@ function rPlan(){
   setNum('#pG','grow');setNum('#pI','infl');setNum('#pB','buffer');setNum('#pGoal','goal');
   $('#v-plan').querySelectorAll('[data-bud]').forEach(i=>i.onchange=()=>{const v=+i.value;if(v>0)S.set.budgets[i.dataset.bud]=v;else delete S.set.budgets[i.dataset.bud];persist([],true)});
   $('#autoBud')&&($('#autoBud').onclick=()=>{for(const c of OUTC){const v=av.cats[c];if(v>0)S.set.budgets[c]=Math.round(v*.9/1000)*1000}persist([],true);rPlan();toast('Төсөв тавигдлаа. Хүссэнээрээ засаарай.')});
+  if($('#simBox')){simDraw();let st;$('#simBox').addEventListener('input',()=>{simDraw();saveLocal();clearTimeout(st);st=setTimeout(()=>persist([],true),800)});$('#simBox').addEventListener('change',()=>{simDraw();persist([],true)})}
   $('#wkForm').onsubmit=e=>{e.preventDefault();const v=+$('#wkV').value;if(!(v>0))return;S.set.wk={...(S.set.wk||{}),[$('#wkC').value]:v};persist([],true);rPlan()};
   $('#v-plan').querySelectorAll('[data-delwk]').forEach(b=>b.onclick=()=>{const w={...(S.set.wk||{})};delete w[b.dataset.delwk];S.set.wk=w;persist([],true);rPlan()});
   $('#lX')&&($('#lX').onchange=e=>{S.set.extra=+e.target.value||0;persist([],true);rPlan()});
